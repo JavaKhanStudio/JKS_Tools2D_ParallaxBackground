@@ -7,3 +7,5 @@
 - `texture-desktop.jpg`, `texture-phone.png`: tools/r232-lab-kit/shots.sh's shots of the lab.
 
 Remake: `tools/texture-lab.sh --views DIR` (one still per take and view).
+- `q82-vs-q90.png`: cut-paper's sky, 2x, at q82 (396 KB) and q90 (529 KB): the grain survives q82.
+- all11/allcard: the last cell is the card as baked again, so the grid is two by four.
