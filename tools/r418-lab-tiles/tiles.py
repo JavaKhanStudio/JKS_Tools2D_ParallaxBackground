@@ -18,6 +18,7 @@ LABS = [
     ("clouds", "clouds-lab.html", "cloudsLabReady", 3, 2),
     ("hills", "hills-lab.html", "hillsLabReady", 2, 1),
     ("pines", "pines-lab.html", "pinesLabReady", 2, 1, 1),
+    ("texture", "texture-lab.html", "textureLabReady", 2, 1),
     ("shadow", "shadow-lab.html", "shadowLabReady", 2, 1),
     ("fog", "fog-lab.html", "fogLabReady", 2, 2),
     ("haze", "haze-lab.html", "hazeLabReady", 2, 2),

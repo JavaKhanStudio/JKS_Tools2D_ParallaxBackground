@@ -115,6 +115,7 @@ def browserTestFixtures = tasks.register('browserTestFixtures', JavaExec) {
     def fogAtlases = ['samples/transfer/calm', 'samples/Demos/PurpleFairy', 'samples/Demos/OneNight']
     inputs.files(fileTree('test-data') { include 'shaders/**', 'samples/Hiver.png', 'haze/**', 'anim/**', 'particles/**', 'floor/**', 'tower/**', 'lurker/**', 'hills/**', 'pines/**', 'depth/hiver.jplax'; fogAtlases.each { include "${it}.*" } },
             file('../engines/rounds/shaders/s01.jplax'), file('../engines/rounds/shaders/s09.jplax'), file('../engines/rounds/tower/w01.jplax'), fogSets)
+    inputs.files(fileTree(layout.buildDirectory.dir('texture-lab')))
     doLast {
         def assets = browserTestAssets.get().asFile
         project.copy { from 'test-data/shaders/mist.png', 'test-data/samples/Hiver.png'; into assets }
@@ -186,6 +187,10 @@ def browserTestFixtures = tasks.register('browserTestFixtures', JavaExec) {
         // (core/test-data/pines/make_lab.py), what the rule changes beside the page.
         project.copy { from 'test-data/pines'; include 'pines*.png', 'pines.atlas'; into assets }
         project.copy { from 'test-data/pines'; include 'forest.jplax', 'diff.json'; into new File(assets, 'pines-lab') }
+        // The texture lab's (r568, TextureLab): every recipe baked over each base of test-data/texture by
+        // tools/texture/make_lab.py (tools/texture-lab.sh runs it first), into build/texture-lab, never committed. Absent,
+        // the lab says so.
+        project.copy { from layout.buildDirectory.dir('texture-lab'); exclude '**/stamp.json'; into new File(assets, 'texture-lab') }
     }
 }
 tasks.register('browserTestWar', JavaExec) {

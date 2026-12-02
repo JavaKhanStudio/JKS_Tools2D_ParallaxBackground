@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Texture lab (r568): which paper should the MeS be made of?</title>
+	<link rel="stylesheet" href="lab.css">
+	<!-- TextureLab (r568): a finished card, each panel's atlas one texture baked over it, side by side. -->
+	<script type="text/javascript" src="browsertests/browsertests.nocache.js"></script>
+</head>
+<body class="lab">
+	<header class="lab-bar">
+		<h1>Texture lab <span class="lab-question">which paper should the MeS be made of?</span></h1>
+		<a class="lab-home" href="index.html">&larr; all labs</a>
+		<span id="texture-copy-state" class="lab-copy-state"></span>
+		<button id="texture-copy" class="lab-copy">Copy settings</button>
+	</header>
+	<div id="texture-lab" class="lab-stage lab-row">
+		<div id="embed-browsertests"></div>
+		<div id="texture-labels" class="lab-labels"></div>
+	</div>
+	<div id="texture-controls" class="lab-controls"></div>
+	<textarea id="texture-copy-json" class="lab-copy-json" hidden readonly></textarea>
+	<details class="lab-about">
+		<summary>What this lab shows</summary>
+		<p id="texture-about">Ficelle's deux-generaux Mise en scène card, as baked (1280x800), drawn twice by the real
+	reader. Only the pixels of its atlas differ between the panels: each take is a recipe of
+	<b>tools/texture/texture.py</b> baked over the same finished card, after it, the card itself untouched.
+	<b>grain</b>: fine paper grain only. <b>card-stock</b>: the colours toward a cream paper, grain and a few fibres.
+	<b>watercolour</b>: a cold-press tooth lit from the top left. <b>kraft</b>: toward brown kraft, strong fibres.
+	<b>cut-paper</b>: each strip a cut sheet, a soft shadow on what is behind it. <b>torn-paper</b>: the edges torn,
+	a light rim of paper core along them, and the shadow. Each strip's texture rides with it, as a sheet would. The
+	view <b>its middle, 1:1</b> shows it as a 1280x800 screen does, pixel for pixel: judge the grain there. Copy settings gives the choices as JSON
+	for the card.</p>
+	</details>
+	<script src="lab.js"></script>
+	<script>
+	labCopy('texture', function () {
+		function picked(key) { return document.querySelector('select[data-key=' + key + ']').selectedOptions[0].textContent; }
+		return {
+			lab: 'texture-lab', A: picked('textureA'), B: picked('textureB'), view: picked('view'), base: picked('base'),
+			drift: document.querySelector('input[data-key=drift]').value
+		};
+	});
+	</script>
+</body>
+</html>

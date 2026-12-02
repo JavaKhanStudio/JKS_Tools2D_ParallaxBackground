@@ -1,0 +1,9 @@
+# r568 renders: the paper texture lab
+
+- `all11.jpg`: every take, panel B of the lab at "its middle, 1:1" (a panel pixel one of a 1280x800 screen's), top
+  left the card as baked. `allcard.jpg`: the same takes, the whole card.
+- `atlas-castle-v1.jpg`: the first recipes on the atlas's castle region, 2x: halo wrapped round the region (a line at
+  its top) and deckle melting the spires, both fixed. `atlas-castle-torn-v2.jpg`: the deckle as a warp.
+- `texture-desktop.jpg`, `texture-phone.png`: tools/r232-lab-kit/shots.sh's shots of the lab.
+
+Remake: `tools/texture-lab.sh --views DIR` (one still per take and view).

@@ -17,6 +17,7 @@ LABS = [
     ("clouds", "clouds-lab.html", "cloudsLabReady"),
     ("hills", "hills-lab.html", "hillsLabReady"),
     ("pines", "pines-lab.html", "pinesLabReady"),
+    ("texture", "texture-lab.html", "textureLabReady"),
     ("shadow", "shadow-lab.html", "shadowLabReady"),
     ("depth", "depth-lab.html", "depthLabReady"),
     ("effects-fog", "effects-lab.html?lab=fog", "effectsLabReady"),
