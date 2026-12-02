@@ -9,3 +9,7 @@
 Remake: `tools/texture-lab.sh --views DIR` (one still per take and view).
 - `q82-vs-q90.png`: cut-paper's sky, 2x, at q82 (396 KB) and q90 (529 KB): the grain survives q82.
 - all11/allcard: the last cell is the card as baked again, so the grid is two by four.
+- `old11.jpg`, `oldcard.jpg` (I.R., after Simon's « Experiment with D a bit to give it an old picture look (for the WW2
+  feel) »): the card as baked (OLD), kraft (D), kraft-old (1A), old-photo (1B), cut-paper-old (1C), cut-paper as picked
+  (1D), at 1:1 and the whole card. Remake: `tools/texture-lab.sh --views DIR`, then
+  `tools/r568/old_grid.py DIR 1 old11.jpg OLD=0 "D kraft=4" 1A=7 1B=8 1C=9 "1D cut-paper=5"` (0 for oldcard).

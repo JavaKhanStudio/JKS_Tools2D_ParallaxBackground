@@ -26,6 +26,14 @@ A RECIPE is a list of steps, each a function below with its numbers (RECIPES, or
     tooth     cold-press tooth: a bumpy height lit from one side (watercolour paper)
     deckle    torn edges: the silhouette's edge eaten by noise, a light rim of torn paper core along it
     halo      cut-paper lift: a soft shadow around the silhouette, on what is behind it (inside the region only)
+    sepia     an old print's toning: the lightness laid on a dark-brown-to-cream ramp, mixed over the colours
+    fade      an old print's fading: contrast pressed toward the paper's middle, the blacks lifted
+    foxing    an old print's age spots: sparse soft brown stains
+    scratches an old print's scratches: thin long light lines, near one angle (vertical by default)
+
+The old-print steps (sepia, fade, foxing, scratches) came from Simon's « Experiment with D a bit to give it an old
+picture look (for the WW2 feel) » (r568): kraft-old, old-photo and cut-paper-old use them. A print's vignette is a
+screen's, not a region's: no step makes one.
 """
 import argparse
 import json
@@ -73,6 +81,34 @@ RECIPES = {
         {"step": "grain", "amount": 0.025, "size": 1.0},
         {"step": "deckle", "depth": 0.6, "size": 1.6, "wander": 0.8, "rim": 1.8, "rimLight": 0.5},
         {"step": "halo", "amount": 0.40, "blur": 6.0, "dx": 3.0, "dy": 4.0},
+    ],
+    # r568: Simon's « Experiment with D a bit to give it an old picture look (for the WW2 feel) »
+    "kraft-old": [
+        {"step": "tone", "paper": "#d9b98c", "lift": 0.10, "desaturate": 0.20},
+        {"step": "sepia", "amount": 0.55, "dark": "#2e2014", "light": "#ecdcb8"},
+        {"step": "fade", "amount": 0.18, "paper": "#e2cfa6"},
+        {"step": "mottle", "amount": 0.05, "size": 22.0},
+        {"step": "fibres", "amount": 0.05, "length": 50, "width": 1.0},
+        {"step": "foxing", "amount": 0.35, "size": 5.0, "cover": 0.012, "colour": "#7a4a22"},
+        {"step": "grain", "amount": 0.04, "size": 1.2},
+    ],
+    "old-photo": [
+        {"step": "sepia", "amount": 0.85, "dark": "#24190f", "light": "#f1e4c6"},
+        {"step": "fade", "amount": 0.22, "paper": "#e8d8b4"},
+        {"step": "mottle", "amount": 0.04, "size": 30.0},
+        {"step": "grain", "amount": 0.04, "size": 1.3},
+        {"step": "scratches", "amount": 0.3, "length": 200, "width": 0.6, "angle": 90, "spread": 6, "sparse": 3.0},
+        {"step": "foxing", "amount": 0.30, "size": 4.0, "cover": 0.008, "colour": "#6b4220"},
+    ],
+    "cut-paper-old": [
+        {"step": "tone", "paper": "#efe2c4", "lift": 0.06, "desaturate": 0.15},
+        {"step": "sepia", "amount": 0.45, "dark": "#2e2014", "light": "#efe2c4"},
+        {"step": "fade", "amount": 0.12, "paper": "#e8d8b4"},
+        {"step": "mottle", "amount": 0.035, "size": 18.0},
+        {"step": "grain", "amount": 0.03, "size": 1.0},
+        {"step": "foxing", "amount": 0.25, "size": 4.0, "cover": 0.006, "colour": "#7a4a22"},
+        {"step": "bevel", "amount": 0.30, "width": 1.2, "light": 110},
+        {"step": "halo", "amount": 0.45, "blur": 6.0, "dx": 3.0, "dy": 4.0},
     ],
 }
 
@@ -236,10 +272,53 @@ def step_halo(rgb, alpha, rng, amount=0.4, blur=6.0, dx=3.0, dy=4.0):
     return rgb, out_a
 
 
-QUALITY = 90
+def step_sepia(rgb, alpha, rng, amount=0.7, dark="#24190f", light="#f1e4c6"):
+    """An old print's toning: each pixel's lightness laid on a ramp from `dark` to `light`, mixed `amount` over it."""
+    lum = (rgb @ np.array([0.299, 0.587, 0.114]))[..., None]
+    toned = hex_rgb(dark) + (hex_rgb(light) - hex_rgb(dark)) * np.clip(lum, 0, 1)
+    return rgb + (toned - rgb) * amount, alpha
+
+
+def step_fade(rgb, alpha, rng, amount=0.2, paper="#e8d8b4"):
+    """An old print's fading: contrast pressed by `amount` toward a middle, and that toward the paper: blacks lift,
+    whites dull a little."""
+    mid = 0.5 + (hex_rgb(paper) - 0.5) * 0.5
+    return mid + (rgb - mid) * (1 - amount), alpha
+
+
+def step_foxing(rgb, alpha, rng, amount=0.3, size=4.0, cover=0.01, colour="#7a4a22"):
+    """Age spots: the top `cover` of a noise about `size` px across, softened, multiplied toward `colour` by up to
+    `amount`; periodic like every noise here."""
+    n = band_noise(rng, *alpha.shape, size)
+    cut = np.quantile(n, 1 - cover) if cover > 0 else n.max()
+    spot = gauss(np.clip(n - cut, 0, None), size * 0.5)
+    spot = np.clip(spot / (spot.max() + 1e-9) * 2.0, 0, 1)
+    stain = rgb * (hex_rgb(colour) / max(hex_rgb(colour).max(), 1e-9))
+    return rgb + (stain - rgb) * (amount * spot)[..., None], alpha
+
+
+def step_scratches(rgb, alpha, rng, amount=0.3, length=120, width=0.6, angle=90, spread=8, count=3, sparse=2.2):
+    """An old print's scratches: thin long streaks within `spread` degrees of `angle` (90: vertical), lighter only; `sparse`
+    (deviations) cuts all but the strongest."""
+    h, w = alpha.shape
+    fy, fx = _freqs(h, w)
+    white = np.fft.fft2(rng.standard_normal((h, w)))
+    out = np.zeros((h, w))
+    for theta in np.radians(angle + rng.uniform(-spread, spread, count)):
+        c, s = np.cos(theta), np.sin(theta)
+        along, across = fx * c + fy * s, -fx * s + fy * c
+        sa, sc = 1.0 / (2 * np.pi * length), 1.0 / (2 * np.pi * width)
+        out += np.real(np.fft.ifft2(white * np.exp(-(along ** 2) / (2 * sa ** 2) - (across ** 2) / (2 * sc ** 2))))
+    out = _normalise(out)
+    line = np.clip(out - sparse, 0, None) * 1.5
+    return rgb + (1 - rgb) * np.clip(amount * line, 0, 1)[..., None], alpha
+
+
+QUALITY = 82
 
 STEPS = {"mottle": step_mottle, "bevel": step_bevel, "tone": step_tone, "grain": step_grain, "fibres": step_fibres, "tooth": step_tooth,
-         "deckle": step_deckle, "halo": step_halo}
+         "deckle": step_deckle, "halo": step_halo, "sepia": step_sepia, "fade": step_fade, "foxing": step_foxing,
+         "scratches": step_scratches}
 
 
 # ---- the bake ---------------------------------------------------------------------------------------------------
@@ -305,8 +384,8 @@ def bake_page_image(src, dst, regions, recipe, seed, quality=QUALITY):
         px[y:y + h, x:x + w] = np.rot90(baked, 1) if r["rotate"] else baked
     out = Image.fromarray(px, "RGBA")
     if dst.lower().endswith(".webp"):
-        # lossy as Ficelle's cards are (plaxify's write_page: 82, alpha 100), a little higher so the grain survives;
-        # exact keeps the colour under alpha 0 (the bleed plaxify wrote there)
+        # lossy as Ficelle's cards are (plaxify's write_page: 82, alpha 100; Simon's pick on r568: the grain survives
+        # q82, 1.1/255 from q90); exact keeps the colour under alpha 0 (the bleed plaxify wrote there)
         out.save(dst, "WEBP", quality=quality, alpha_quality=100, method=6, exact=True)
     else:
         out.save(dst, "PNG", optimize=True)
