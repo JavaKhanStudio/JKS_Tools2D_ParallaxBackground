@@ -2,7 +2,7 @@
 
     python3 tools/r568/old_grid.py VIEWS_DIR VIEW OUT.jpg STAMP=TAKE_INDEX ...
 
-TAKE_INDEX is the lab's take (0 as baked, then texture.RECIPES' order); VIEW 1 is "its middle, 1:1", 0 the whole card.
+STAMP '-' burns nothing (atelier attach --stamp burns it). TAKE_INDEX is the lab's take (0 as baked, then texture.RECIPES' order); VIEW 1 is "its middle, 1:1", 0 the whole card.
 """
 import sys
 
@@ -18,6 +18,9 @@ def main(argv):
     for cell in cells:
         stamp, take = cell.split("=")
         im = Image.open(f"{views}/t{take}v{view}.png").convert("RGB").crop(BOX)
+        if stamp == "-":
+            tiles.append(im)
+            continue
         d = ImageDraw.Draw(im)
         x0, y0, x1, y1 = d.textbbox((0, 0), stamp, font=font)
         d.rectangle((im.width - (x1 - x0) - 28, 8, im.width - 8, 8 + (y1 - y0) + 20), fill=(20, 20, 20))
