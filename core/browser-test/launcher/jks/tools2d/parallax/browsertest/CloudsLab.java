@@ -32,6 +32,9 @@ import jks.tools2d.parallax.pages.WholePage_Model;
  * hills lab's forest, tinted) and a medieval fantasy evening (round1's calm, which Ficelle's saga wears). Each panel is
  * a page's gradients, the hour's sun or moon, the clouds, then the page's own layers.
  * <ul>
+ * <li>HEAPS ({@link #HEAPS_FRAGMENT}, round 4, r575: Simon's "Not yet" on CUMULUS named no fault): cumulus made in the
+ * shader for the stylised pages, soft as WISPS, every cloud its own size, height and base, lit by how much cloud stands
+ * toward the sun; worn as CUMULUS is, a whole sky of three layers ({@link #HEAPS_LAYERS}) in a tall panel.</li>
  * <li>CUMULUS ({@link #CUMULUS_FRAGMENT}, round 3: Simon refused rounds 1 and 2 whole, "It's so bad [...] Try again"):
  * cumulus made in the shader, nothing painted, worn as a whole sky of three layers ({@link #SKY_LAYERS}: a far bank at
  * the horizon, a middle, the near clouds), in a panel as tall as it is wide so the sky is what shows. One shader, three
@@ -65,9 +68,9 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 	/** The hills lab's atlas holds the forest's hills layer once per candidate: the page's own strip. */
 	static final String FOREST_HILLS = "l2", FOREST_HILLS_STRIP = "h_today_7020";
 	/** What a panel wears. The first {@link #OLD_KINDS} are one clouds layer each; the last three one CUMULUS sky, by its look. */
-	static final int WISPS = 0, RELIT = 1, RELIT_CUMULUS = 2, STILL = 3, CUMULUS = 4, CUT = 5, SOFT = 6, OLD_KINDS = 4;
+	static final int WISPS = 0, RELIT = 1, RELIT_CUMULUS = 2, STILL = 3, CUMULUS = 4, CUT = 5, SOFT = 6, HEAPS = 7, OLD_KINDS = 4;
 	static final String[] KINDS = { "WISPS (round 1)", "painted bank, relit (round 2)", "painted cumulus, relit (round 2)", "the painting, still (today)",
-			"CUMULUS", "CUMULUS, cut in flat tones", "CUMULUS, soft" };
+			"CUMULUS", "CUMULUS, cut in flat tones", "CUMULUS, soft", "HEAPS" };
 	/** The shader an old kind is drawn through ({@link CloudEffects}): WISPS, the painted relit; none for the still painting. */
 	static final int[] SHADER = { 0, 1, 1, -1 };
 	/** BILLOW's wavelength (world units) and speed (world units a second), as r451 left them. */
@@ -99,6 +102,21 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 	 * edge's softness (lobes), how frayed its edge is, its silver lining.
 	 */
 	static final float[][] LOOKS = { { 0.8f, 0.03f, 0, 0.6f }, { 1, 0.012f, 0, 0.5f }, { 0.5f, 0.08f, 0.3f, 0.8f } };
+	/**
+	 * A HEAPS sky's layers (r575), back to front: a far bank just over the land, a middle, the near clouds. Each: its
+	 * size (x the world's width), its foot (% of the world's height), its slots across (a whole number: it tiles), its
+	 * clouds' base (x the layer's height up it) and how far it strays (half of it each way), how tall a cloud may stand
+	 * (x its half width), its coverage (the share of slots holding a cloud), its haze toward the horizon's colour, its
+	 * pace (x the drift and the scroll), its seed.
+	 */
+	static final float[][] HEAPS_LAYERS = { { 1.5f, 66, 16, 0.3f, 0.5f, 0.9f, 0.85f, 0.5f, 0.35f, 1 },
+			{ 2.0f, 72, 14, 0.3f, 0.25f, 1.4f, 0.55f, 0.25f, 0.6f, 5 }, { 3.5f, 80, 11, 0.3f, 0.15f, 1.6f, 0.5f, 0, 1, 11 } };
+	/** HEAPS' look, every setting: its edge's softness, its light's absorption, its silver lining, its opacity, its fray. */
+	static final float[] HEAPS_STYLE = { 0.1f, 1.6f, 0.6f, 1, 0.45f };
+	/** The slot's width (world units) at which {@link #HEAPS_STYLE}'s softness is given: a wider slot's is less. */
+	static final float HEAPS_SOFT_SLOT = 5.7f;
+	/** HEAPS' churn: noise cells a second, its finest octave's (the coarser ones slide slower). */
+	static final float HEAPS_CHURN = 0.05f;
 	/** CUMULUS's churn: turns a second of its large lobes round their places (the middle ones twice, the small thrice). */
 	static final float CHURN = 0.03f;
 	/**
@@ -116,9 +134,9 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 	 * highest, by this weight, and is made this solid past a faint edge. Calm's bank is one flat fill: none of it.
 	 */
 	static final float[] ONENIGHT_PAINT = { 0.05f, 0.55f, 0.75f, 1 }, BANK_PAINT = { 0, 1, 0, 0 };
-	/** The views the choice picks: CUMULUS in each setting, a setting under CUMULUS's three looks, the earlier rounds. Each panel: setting, kind. */
-	static final String[] VIEWS = { "CUMULUS", SETTINGS[0], SETTINGS[1], SETTINGS[2], "earlier rounds" };
-	static final int[][][] VIEW_PANELS = { { { 0, CUMULUS }, { 1, CUMULUS }, { 2, CUMULUS } }, { { 0, CUMULUS }, { 0, CUT }, { 0, SOFT } },
+	/** The views the choice picks: HEAPS in each setting, CUMULUS in each setting, a setting under CUMULUS's three looks, the earlier rounds. Each panel: setting, kind. */
+	static final String[] VIEWS = { "HEAPS (round 4)", "CUMULUS (round 3)", SETTINGS[0], SETTINGS[1], SETTINGS[2], "earlier rounds" };
+	static final int[][][] VIEW_PANELS = { { { 0, HEAPS }, { 1, HEAPS }, { 2, HEAPS } }, { { 0, CUMULUS }, { 1, CUMULUS }, { 2, CUMULUS } }, { { 0, CUMULUS }, { 0, CUT }, { 0, SOFT } },
 			{ { 1, CUMULUS }, { 1, CUT }, { 1, SOFT } }, { { 2, CUMULUS }, { 2, CUT }, { 2, SOFT } },
 			{ { 0, WISPS }, { 1, WISPS }, { 2, WISPS }, { 2, RELIT }, { 2, RELIT_CUMULUS }, { 2, STILL } } };
 	/** Where a frame is held, as a fraction of its height from its bottom, at the panel's middle: the sky. A page's frame, a sky's view. */
@@ -131,7 +149,10 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 	/** Each setting's CUMULUS sky: one page of {@link #SKY_LAYERS}, drawn through one {@link SkyEffects}. */
 	private final Parallax_Heart[] cumulus = new Parallax_Heart[SETTINGS.length];
 	private final SkyEffects[] cumulusEffects = new SkyEffects[SETTINGS.length];
-	private final Parallax_Heart[] hearts = new Parallax_Heart[SETTINGS.length * (2 + OLD_KINDS)];
+	/** Each setting's HEAPS sky: one page of {@link #HEAPS_LAYERS}, drawn through one {@link HeapsEffects}. */
+	private final Parallax_Heart[] heaps = new Parallax_Heart[SETTINGS.length];
+	private final HeapsEffects[] heapsEffects = new HeapsEffects[SETTINGS.length];
+	private final Parallax_Heart[] hearts = new Parallax_Heart[SETTINGS.length * (3 + OLD_KINDS)];
 	/** Each setting's sun or moon, degrees round its arc; the clouds layer's own drift (its at rest speed), which the drift slider scales. */
 	private final float[] sunAngle = new float[SETTINGS.length];
 	private float ownDrift;
@@ -209,6 +230,18 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 			}
 			cumulus[s] = hearts[n++] = heart(sky);
 			cumulus[s].parallaxReader.setLayerEffects(cumulusEffects[s] = new SkyEffects(cumulus[s].parallaxReader.layers, LIT[s], SHADE[s], SKY_LOW[s]));
+			// The HEAPS sky: the same, at its own layers.
+			WholePage_Model heapsSky = cloudsPage(CLOUDS_PAGE, CLOUDS_REGION, HEAPS_LAYERS.length);
+			for (int i = 0; i < HEAPS_LAYERS.length; i++)
+			{
+				Parallax_Model model = heapsSky.pageModel.pageList.get(i);
+				model.sizeRatio = HEAPS_LAYERS[i][0];
+				model.decal_Y_Ratio = HEAPS_LAYERS[i][1];
+				model.parallaxScalingSpeedX *= HEAPS_LAYERS[i][8];
+				shaderLayer(model);
+			}
+			heaps[s] = hearts[n++] = heart(heapsSky);
+			heaps[s].parallaxReader.setLayerEffects(heapsEffects[s] = new HeapsEffects(heaps[s].parallaxReader.layers, LIT[s], SHADE[s], SKY_LOW[s]));
 		}
 		buildControls();
 		if (clip)
@@ -309,7 +342,7 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 			chip.appendChild(labels[i]);
 			labelGrid.appendChild(chip);
 		}
-		view = LabControls.stageChoice(document, "clouds-labels", "view", "view (CUMULUS in the three settings, one setting under CUMULUS's three looks, or the earlier rounds: WISPS, the painted clouds relit, the painting today)", VIEWS, 0);
+		view = LabControls.stageChoice(document, "clouds-labels", "view", "view (HEAPS in the three settings, CUMULUS in the three settings, one setting under CUMULUS's three looks, or the earlier rounds: WISPS, the painted clouds relit, the painting today)", VIEWS, 0);
 		Element controls = document.getElementById("clouds-controls");
 		zoom = LabControls.slider(document, controls, "zoom", "zoom (x the panel's view)", 1, 4, 0.25f, 1);
 		scroll = LabControls.slider(document, controls, "cameraScroll", "camera scroll (world units/s)", 0, 120, 5, 20);
@@ -317,13 +350,13 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 		// With the first three, not in a section of its own: a heading costs a row, and the window has none to spare (r232).
 		amplitude = LabControls.slider(document, controls, "billowAmplitude", "painted churn (the earlier rounds' painted clouds alone: BILLOW's amplitude, world units, how far their pixels are pushed; its wavelength "
 				+ LabControls.text(BILLOW_WAVELENGTH) + " and speed " + LabControls.text(BILLOW_SPEED) + " are r451's)", 0, 1.5f, 0.02f, 0.3f);
-		Element made = LabControls.section(document, controls, "CUMULUS (made in the shader, no painting: each slider scales every layer's own number)");
+		Element made = LabControls.section(document, controls, "HEAPS and CUMULUS (made in the shader, no painting: each slider scales every layer's own number)");
 		coverage = LabControls.slider(document, made, "cloudCoverage", "coverage (x the layer's: how much of the sky is cloud)", 0, 1.6f, 0.05f, 1);
-		size = LabControls.slider(document, made, "cloudSize", "size (x the layer's: how large a lobe is)", 0.5f, 2, 0.05f, 1);
+		size = LabControls.slider(document, made, "cloudSize", "size (x the layer's: how large a lobe, or a HEAPS cloud, is)", 0.5f, 2, 0.05f, 1);
 		tall = LabControls.slider(document, made, "cloudHeight", "height (x the layer's: how tall a cloud may stand)", 0.3f, 1.2f, 0.05f, 1);
 		softness = LabControls.slider(document, made, "cloudSoftness", "softness (x the look's: 0 a cut-out edge)", 0, 4, 0.1f, 1);
-		cut = LabControls.slider(document, made, "shadeCut", "shade cut (x the look's: 0 a smooth shade, up to three flat tones)", 0, 1.25f, 0.05f, 1);
-		churn = LabControls.slider(document, made, "cloudChurn", "churn (x " + LabControls.text(CHURN) + " turns a second: how fast the lobes move)", 0, 6, 0.25f, 1);
+		cut = LabControls.slider(document, made, "shadeCut", "shade cut (CUMULUS alone, x the look's: 0 a smooth shade, up to three flat tones)", 0, 1.25f, 0.05f, 1);
+		churn = LabControls.slider(document, made, "cloudChurn", "churn (x " + LabControls.text(CHURN) + " turns a second, HEAPS' x " + LabControls.text(HEAPS_CHURN) + " cells: how fast the lobes move)", 0, 6, 0.25f, 1);
 		light = LabControls.slider(document, made, "lightAngle", "light (degrees added to where the setting's sun or moon stands; the clouds' lit side follows, the earlier rounds' too)", -60, 60, 2, 0);
 		readout = LabControls.readout(document, controls, "clouds-readout");
 	}
@@ -342,6 +375,19 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 			sunAngle[s] = SUN_ANGLE[s] + li;
 			lands[s].screenSpeedConstantX = sc;
 			cumulus[s].screenSpeedConstantX = sc;
+			heaps[s].screenSpeedConstantX = sc;
+			HeapsEffects heap = heapsEffects[s];
+			heap.softness = so;
+			heap.churn = HEAPS_CHURN * ch;
+			for (int i = 0; i < HEAPS_LAYERS.length; i++)
+			{
+				float[] layer = HEAPS_LAYERS[i];
+				heaps[s].parallaxReader.layers.get(i).setSpeedAtRest(ownDrift * dr * layer[8]);
+				// Whole slots across the layer: the clouds run on across its tiles.
+				heap.slots[i] = Math.max(3, Math.round(layer[2] / si));
+				heap.tall[i] = layer[5] * he;
+				heap.coverage[i] = Math.min(1, layer[6] * co);
+			}
 			SkyEffects sky = cumulusEffects[s];
 			sky.softness = so;
 			sky.cut = cu;
@@ -374,7 +420,7 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 		{
 			boolean titled = k < shown.length;
 			// The first view's name is its kind, each setting's its setting: a title says the rest, short enough for a narrow panel.
-			labels[k].setInnerText(!titled ? "" : (char) ('A' + k) + ": " + (v == 0 ? SETTINGS[shown[k][0]] : v > SETTINGS.length ? SETTINGS[shown[k][0]] + ", " + KINDS[shown[k][1]] : KINDS[shown[k][1]]));
+			labels[k].setInnerText(!titled ? "" : (char) ('A' + k) + ": " + (v <= 1 ? SETTINGS[shown[k][0]] : v > SETTINGS.length + 1 ? SETTINGS[shown[k][0]] + ", " + KINDS[shown[k][1]] : KINDS[shown[k][1]]));
 			// A chip over no panel is hidden, not a dark dash; it keeps its cell in the grid.
 			labels[k].getParentElement().getStyle().setProperty("visibility", titled ? "visible" : "hidden");
 		}
@@ -383,6 +429,17 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 		{
 			readout.setInnerText("A (" + SETTINGS[s] + ", " + KINDS[kind] + "): the earlier rounds' clouds, at their own numbers; of the sliders, only the "
 					+ "painted churn (" + round(ba) + " world units), the drift, the scroll and the light move them. The world is " + round(WORLD_WIDTH) + " units wide.");
+			return;
+		}
+		if (kind == HEAPS)
+		{
+			HeapsEffects h = heapsEffects[s];
+			int near = HEAPS_LAYERS.length - 1;
+			float width = heaps[s].parallaxReader.layers.get(near).getWidth();
+			readout.setInnerText("A (" + SETTINGS[s] + ", HEAPS): three layers of one shader; the near clouds' slots " + round(width / h.slots[near]) + " world units ("
+					+ Math.round(h.slots[near]) + " across the layer's " + round(width) + "), a cloud up to " + round(h.tall[near]) + " times its half width tall, coverage "
+					+ round(h.coverage[near]) + "; softness " + round(HEAPS_STYLE[0] * so) + ", churn " + round(h.churn) + " cells/s. The world is " + round(WORLD_WIDTH)
+					+ " units wide.");
 			return;
 		}
 		SkyEffects a = cumulusEffects[s];
@@ -446,13 +503,15 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 		bottom = Math.max(top - frameHeight, Math.min(top - h, bottom));
 		if (!LabKit.frame(x, top - h, w, h, x - (frameWidth - w) / 2, bottom, frameWidth, frameHeight))
 			return;
-		Parallax_Heart land = lands[s], sky = made ? cumulus[s] : skies[s][kind];
+		Parallax_Heart land = lands[s], sky = kind == HEAPS ? heaps[s] : made ? cumulus[s] : skies[s][kind];
 		see(land.worldCamera, viewHeight);
 		see(sky.worldCamera, viewHeight);
 		double angle = Math.toRadians(sunAngle[s]);
 		float sunX = WORLD_WIDTH / 2 + 16 * (float) Math.cos(angle);
 		float sunY = made ? SKY_SUN_FOOT + SKY_SUN_RISE * (float) Math.sin(angle) : SUN_FOOT + SUN_RISE * (float) Math.sin(angle);
-		if (made)
+		if (kind == HEAPS)
+			heapsEffects[s].see(sunX / WORLD_WIDTH, sunY / viewHeight, WORLD_WIDTH / viewHeight);
+		else if (made)
 			cumulusEffects[s].see(LOOKS[kind - CUMULUS], sunX / WORLD_WIDTH, sunY / viewHeight, WORLD_WIDTH / viewHeight);
 		else if (kind == WISPS)
 			sky.parallaxReader.setCloudSun(sunX / WORLD_WIDTH, sunY / viewHeight);
@@ -552,12 +611,73 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 		}
 	}
 
+	/** A HEAPS sky's effects: each of its layers through {@link #HEAPS_FRAGMENT}, at its own numbers. */
+	static final class HeapsEffects extends LabKit.Effects
+	{
+		private final List<ParallaxLayer> layers;
+		private final float[] lit, shade, horizon;
+		final float[] coverage = new float[HEAPS_LAYERS.length], slots = new float[HEAPS_LAYERS.length], tall = new float[HEAPS_LAYERS.length];
+		/** The sliders: x the style's softness; the churn, cells a second. */
+		float softness = 1, churn;
+		private float sunX, sunY, aspect = 1;
+		private ShaderProgram previous;
+
+		HeapsEffects(List<ParallaxLayer> layers, float[] lit, float[] shade, float[] horizon)
+		{
+			this.layers = layers;
+			this.lit = lit;
+			this.shade = shade;
+			this.horizon = horizon;
+		}
+
+		/** What the next draw sees: the sun or moon in the view (0 to 1), the view's width over its height. */
+		void see(float sunX, float sunY, float aspect)
+		{
+			this.sunX = sunX;
+			this.sunY = sunY;
+			this.aspect = aspect;
+		}
+
+		@Override
+		public boolean begin(Batch batch, ParallaxLayer layer, float phase)
+		{return begin(batch, layer, phase, 0, Color.WHITE);}
+
+		@Override
+		public boolean begin(Batch batch, ParallaxLayer layer, float phase, float fogAmount, Color fogColor)
+		{
+			int i = Math.max(0, layers.indexOf(layer));
+			float[] numbers = HEAPS_LAYERS[i];
+			ShaderProgram program = CloudEffects.program(3);
+			previous = batch.getShader();
+			batch.setShader(program);
+			if (!batch.isDrawing())
+				program.bind();
+			LabKit.setEffect(program, numbers(layer, phase), numbers[7], horizon[0], horizon[1], horizon[2]);
+			program.setUniformf(program.fetchUniformLocation("u_sun", false), sunX, sunY, aspect);
+			program.setUniformf(program.fetchUniformLocation("u_lit", false), lit[0], lit[1], lit[2]);
+			program.setUniformf(program.fetchUniformLocation("u_shade", false), shade[0], shade[1], shade[2]);
+			// The softness in slots, as wide in the world on every layer: a near layer's slots are wider.
+			float soft = HEAPS_STYLE[0] * softness * HEAPS_SOFT_SLOT * slots[i] / layer.getWidth();
+			program.setUniformf(program.fetchUniformLocation("u_cloud", false), coverage[i], slots[i], soft, numbers[9]);
+			program.setUniformf(program.fetchUniformLocation("u_shape", false), numbers[3], numbers[4], (float) (layer.getEffectTime() * churn % 100.0), tall[i]);
+			program.setUniformf(program.fetchUniformLocation("u_tone", false), HEAPS_STYLE[1], HEAPS_STYLE[2], HEAPS_STYLE[3], HEAPS_STYLE[4]);
+			return true;
+		}
+
+		@Override
+		public void end(Batch batch, ParallaxLayer layer)
+		{
+			batch.setShader(previous);
+			previous = null;
+		}
+	}
+
 	/** An earlier round's clouds layer's effects: through {@link #WISPS_FRAGMENT}, or {@link #PAINTED} for the painted clouds relit. */
 	static final class CloudEffects extends LabKit.Effects
 	{
-		private static final ShaderProgram[] PROGRAMS = new ShaderProgram[3];
-		private static final String[] FRAGMENTS = { WISPS_FRAGMENT, PAINTED, CUMULUS_FRAGMENT };
-		private static final String[] NAMES = { "WISPS", "painted clouds", "CUMULUS" };
+		private static final ShaderProgram[] PROGRAMS = new ShaderProgram[4];
+		private static final String[] FRAGMENTS = { WISPS_FRAGMENT, PAINTED, CUMULUS_FRAGMENT, HEAPS_FRAGMENT };
+		private static final String[] NAMES = { "WISPS", "painted clouds", "CUMULUS", "HEAPS" };
 
 		/** 0 WISPS, 1 the painted clouds relit. */
 		private final int shader;
@@ -816,6 +936,152 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 			+ "	float thin = 1.0 - smoothstep(0.0, 0.2 + soft, d);\n"
 			+ "	float near = sunNear();\n"
 			+ "	color = mix(color, min(vec3(1.0), 1.25 * u_lit), u_tone.y * thin * near * near);\n"
+			+ "	gl_FragColor = hazed(v_color * vec4(color, alpha * u_tone.z));\n"
+			+ "}\n";
+
+	/**
+	 * HEAPS (r575, round 4, after Simon's "Not yet" on CUMULUS, no fault named): cumulus made in the shader for the
+	 * stylised pages WISPS does not cover, written against what round 3 did wrong to our eye. Soft as WISPS (the one he
+	 * keeps): no outline, no hard cut base, the volume only by light. The layer holds {@code u_cloud.y} slots across (a
+	 * whole number: it tiles), each holding one cloud or none ({@code u_cloud.x} the share that do).
+	 * <ul>
+	 * <li>Every cloud its own: its width (many small, few large), its height ({@code u_shape.w} times its half width, at
+	 * most), its base ({@code u_shape.x} up the layer, give or take half {@code u_shape.y}): no rows of clouds on one
+	 * line.</li>
+	 * <li>Its shape ({@code heaps}): seven round puffs on a heap's curve, the middle ones the largest, cut by a base that
+	 * fades over its lowest part, never a line; two clouds melt into one another, one under the other where their bases
+	 * differ. Every puff stays within two slots of its own, so the five slots round a pixel hold all that reach it, and
+	 * inside the layer's quad.</li>
+	 * <li>Its edge: soft lumps of value noise ({@code lumps}, four octaves, whole cells across, each finer one churning
+	 * on the clock {@code u_shape.z}), {@code u_tone.w} of them, more at the crown than at the base; no detached puffs:
+	 * the noise only moves an edge, never makes a cloud.</li>
+	 * <li>Its light: how much cloud stands between the pixel and the sun or moon, three reads toward it
+	 * ({@code u_tone.x} the absorption), between {@code u_shade} and {@code u_lit}: a crown lit by a noon sun, a belly
+	 * by a low one, soft moonlit bulk at night, no normal. A silver lining ({@code u_tone.y}) on thin lit edges near the
+	 * sun.</li>
+	 * </ul>
+	 * {@code u_cloud.z} is the edge's softness, {@code u_cloud.w} the layer's seed, {@code u_tone.z} the opacity.
+	 * tools/r575-cumulus/probe.py draws this very text alone, in seconds: tune it there (heaps.frag, to_java.py).
+	 */
+	static final String HEAPS_FRAGMENT = HEAD
+			+ "uniform vec4 u_cloud;\n"
+			+ "uniform vec4 u_shape;\n"
+			+ "uniform vec4 u_tone;\n"
+			+ "float permute(float x)\n"
+			+ "{\n"
+			+ "	return mod((34.0 * x + 1.0) * x, 289.0);\n"
+			+ "}\n"
+			+ "float hash(float x, float y, float k)\n"
+			+ "{\n"
+			+ "	return permute(permute(permute(mod(x, 289.0)) + mod(y, 289.0)) + k) / 289.0;\n"
+			+ "}\n"
+			+ "float noise(vec2 p, float period, float k)\n"
+			+ "{\n"
+			+ "	vec2 i = floor(p);\n"
+			+ "	vec2 f = p - i;\n"
+			+ "	f = f * f * (3.0 - 2.0 * f);\n"
+			+ "	float x0 = mod(i.x, period);\n"
+			+ "	float x1 = mod(i.x + 1.0, period);\n"
+			+ "	return mix(mix(hash(x0, i.y, k), hash(x1, i.y, k), f.x), mix(hash(x0, i.y + 1.0, k), hash(x1, i.y + 1.0, k), f.x), f.y);\n"
+			+ "}\n"
+			// Soft lumps, 0 to 1: four octaves, k cells a slot, each finer one churning on the clock.
+			+ "float lumps(vec2 p, float t)\n"
+			+ "{\n"
+			+ "	float n = u_cloud.y;\n"
+			+ "	float v = 0.5 * noise(1.0 * p + t * vec2(0.5, 0.2), 1.0 * n, u_cloud.w);\n"
+			+ "	v += 0.25 * noise(2.0 * p + t * vec2(-0.8, 0.5), 2.0 * n, u_cloud.w + 1.0);\n"
+			+ "	v += 0.125 * noise(4.0 * p + t * vec2(1.2, -0.7), 4.0 * n, u_cloud.w + 2.0);\n"
+			+ "	v += 0.0625 * noise(8.0 * p + t * vec2(-1.5, -1.1), 8.0 * n, u_cloud.w + 3.0);\n"
+			+ "	return v / 0.9375;\n"
+			+ "}\n"
+			// How deep an edge is, in slots: the softness and the fray are in it, so a large cloud's edge is as crisp as a small one's.
+			+ "const float EDGE = 0.5;\n"
+			// The heaps alone, in EDGE: over 0 inside one. Each slot may hold one: its own width, height and base, seven
+			// round puffs on a soft flat base, the middle ones the largest; the clouds melt into one another (a soft max).
+			+ "float heaps(vec2 p, out float up)\n"
+			+ "{\n"
+			+ "	float room = u_size.y * u_cloud.y / u_size.x;\n"
+			+ "	float rise = u_shape.x * room;\n"
+			+ "	float spread = u_shape.y * room;\n"
+			+ "	float i0 = floor(p.x);\n"
+			+ "	float sum = 0.0;\n"
+			+ "	float foot = 0.0;\n"
+			+ "	float high = 0.0;\n"
+			+ "	for (int o = -2; o <= 2; o++)\n"
+			+ "	{\n"
+			+ "		float i = i0 + float(o);\n"
+			+ "		float hi = mod(i, u_cloud.y);\n"
+			+ "		if (hash(hi, 1.0, u_cloud.w) > u_cloud.x)\n"
+			+ "			continue;\n"
+			+ "		float s = hash(hi, 2.0, u_cloud.w);\n"
+			+ "		float half_ = 0.35 + 0.55 * s * s;\n"
+			+ "		float cx = i + 0.5 + 0.4 * (hash(hi, 3.0, u_cloud.w) - 0.5);\n"
+			// Inside the layer's quad, which cuts what passes it: the base a fifth of the layer over its foot, the crown under
+			// its top. One too tall for it is made smaller, not lower: it keeps its shape.
+			+ "		float base = max(rise + spread * (hash(hi, 4.0, u_cloud.w) - 0.5), 0.2 * room);\n"
+			+ "		float tall = half_ * u_shape.w * (0.5 + 0.8 * hash(hi, 5.0, u_cloud.w));\n"
+			+ "		float fit = min(1.0, 0.85 * (room - base) / tall);\n"
+			+ "		half_ *= fit;\n"
+			+ "		tall *= fit;\n"
+			// Every puff within two slots of its own: the five slots round the pixel hold every cloud that reaches it. The
+			// puffs melt into one another (a soft max): no pinched waist between two, no ball on a string.
+			+ "		float best = -2.0;\n"
+			+ "		for (int j = 0; j < 7; j++)\n"
+			+ "		{\n"
+			+ "			float h = hash(hi, 6.0 + float(j), u_cloud.w);\n"
+			+ "			float along = -0.78 + 0.26 * float(j) + 0.14 * (h - 0.5);\n"
+			// Largest in the middle, as a heap stands; each its own height.
+			+ "			float r = min(tall, 1.1 * half_) * (0.18 + 0.26 * (1.0 - along * along) + 0.1 * fract(7.0 * h));\n"
+			+ "			vec2 c = vec2(cx + half_ * along, base + tall * (0.75 - 0.6 * along * along + 0.12 * (fract(13.0 * h) - 0.5)) - r);\n"
+			+ "			float d = (r - length(p - c)) / EDGE;\n"
+			+ "			float k = clamp(0.5 + 0.5 * (d - best) / 0.08, 0.0, 1.0);\n"
+			+ "			best = mix(best, d, k) + 0.08 * k * (1.0 - k);\n"
+			+ "		}\n"
+			// Its own flat base (main softens it): two clouds at two heights overlap, one under the other.
+			+ "		best = min(best, (p.y - base) / (1.2 * EDGE));\n"
+			+ "		float w = exp(6.0 * clamp(best, -3.0, 2.0));\n"
+			+ "		sum += w;\n"
+			+ "		foot += w * base;\n"
+			+ "		high += w * tall;\n"
+			+ "	}\n"
+			+ "	if (sum < 1e-6)\n"
+			+ "		return -9.0;\n"
+			+ "	foot /= sum;\n"
+			+ "	high /= sum;\n"
+			+ "	up = clamp((p.y - foot) / high, 0.0, 1.0);\n"
+			+ "	return log(sum) / 6.0;\n"
+			+ "}\n"
+			+ "float density(vec2 p, float t, out float up)\n"
+			+ "{\n"
+			+ "	float d = heaps(p, up);\n"
+			+ "	float n = lumps(p, t);\n"
+			// Heaped toward the crown, calm toward the base.
+			+ "	return d + u_tone.w * (0.35 + 0.9 * up) * (n - 0.5);\n"
+			+ "}\n"
+			+ "void main()\n"
+			+ "{\n"
+			+ "	vec2 l = local();\n"
+			+ "	float slot = u_size.x / u_cloud.y;\n"
+			+ "	vec2 p = l / slot;\n"
+			+ "	float t = u_shape.z;\n"
+			+ "	float up = 0.0;\n"
+			+ "	float d = density(p, t, up);\n"
+			+ "	float soft = max(u_cloud.z, 0.004);\n"
+			// Softer toward the base, three times the crown's at its foot: never a ruled line.
+			+ "	float alpha = smoothstep(0.0, soft * (3.0 - 2.0 * smoothstep(0.0, 0.4, up)), d);\n"
+			+ "	if (alpha <= 0.0)\n"
+			+ "		discard;\n"
+			// Toward the sun, shorter on the sun itself, where the way is no way.
+			+ "	vec2 s = sunward() * smoothstep(0.0, 0.06, length((u_sun.xy - v_view) * vec2(u_sun.z, 1.0)));\n"
+			+ "	float o = 0.0;\n"
+			+ "	float ignored = 0.0;\n"
+			+ "	for (int j = 1; j <= 3; j++)\n"
+			+ "		o += clamp(density(p + s * 0.18 * float(j), t, ignored), 0.0, 1.0);\n"
+			+ "	float lit = exp(-u_tone.x * o);\n"
+			+ "	vec3 color = mix(u_shade, u_lit, lit);\n"
+			+ "	float thin = 1.0 - smoothstep(0.0, 2.0 * soft + 0.1, d);\n"
+			+ "	float near = sunNear();\n"
+			+ "	color = mix(color, min(vec3(1.0), 1.2 * u_lit), u_tone.y * thin * near * near * lit);\n"
 			+ "	gl_FragColor = hazed(v_color * vec4(color, alpha * u_tone.z));\n"
 			+ "}\n";
 

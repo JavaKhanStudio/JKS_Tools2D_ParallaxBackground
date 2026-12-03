@@ -3,7 +3,7 @@
 # lab-mutate.sh OUT — r558's proof: the clouds lab's WISPS panels (its last view, "earlier rounds", panels A to C)
 # draw through the shipped WISPS (GdxLayerEffects.WISPS), not the lab's copy. Takes the lab's stills from a scratch
 # worktree of HEAD, then from the same worktree with the shipped WISPS' lit and shaded colours swapped. Fails unless
-# view 4 moves (by over 0.01/255) and the CUMULUS views (0 to 3) do not move at all.
+# view 5 moves (by over 0.01/255) and the HEAPS and CUMULUS views (0 to 4, r575) do not move at all.
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 [ $# = 1 ] || { echo "usage: $0 OUT" >&2; exit 2; }
@@ -22,7 +22,7 @@ import sys
 import numpy as np
 from PIL import Image
 out = sys.argv[1]
-moves = {0: False, 1: False, 2: False, 3: False, 4: True}
+moves = {0: False, 1: False, 2: False, 3: False, 4: False, 5: True}
 bad = 0
 for k, should in moves.items():
     a = np.asarray(Image.open(f"{out}/plain/view{k}.png").convert("RGB"), float)

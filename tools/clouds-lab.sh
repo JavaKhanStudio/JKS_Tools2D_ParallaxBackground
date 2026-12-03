@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# The clouds lab (r451, r556): CUMULUS, a cloud shader as lab GLSL, drawn by the real reader compiled with GWT, in WebGL,
-# as a whole sky of three layers in three settings (a Mediterranean day, a cold forest night, a medieval fantasy evening),
-# under its three looks; and the earlier rounds: WISPS, calm's and OneNight's painted clouds churned (BILLOW) and relit,
-# the painting still. Sliders: zoom, the camera's scroll, the clouds' drift, the light, CUMULUS's numbers and BILLOW's
-# amplitude; the view on the first panel's title.
+# The clouds lab (r451, r556, r575): HEAPS (round 4) and CUMULUS (round 3), cloud shaders as lab GLSL, drawn by the real
+# reader compiled with GWT, in WebGL, each as a whole sky of three layers in three settings (a Mediterranean day, a cold
+# forest night, a medieval fantasy evening), CUMULUS under its three looks; and the earlier rounds: WISPS, calm's and
+# OneNight's painted clouds churned (BILLOW) and relit, the painting still. Sliders: zoom, the camera's scroll, the
+# clouds' drift, the light, the made clouds' numbers and BILLOW's amplitude; the view on the first panel's title.
 #   tools/clouds-lab.sh                 the lab: a Chrome window, served until it closes
 #   tools/clouds-lab.sh --shot F.png    one still, headless (6 s in)
 #   tools/clouds-lab.sh --views DIR     one still per view, headless: DIR/view0.png ...

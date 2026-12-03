@@ -20,6 +20,6 @@ if [ "${MUTATE:-0}" = 1 ]; then
 	sed -i 's/sin(TAU \* (2.0 \* p.x + p.y - t + 0.6))/sin(TAU * (2.1 * p.x + p.y - t + 0.6))/' "$LAB"
 	grep -q '2.1 \* p.x + p.y' "$LAB" || { echo "the mutant no longer applies: update billow-loop.sh" >&2; exit 2; }
 fi
-tools/clouds-lab.sh --slider view=4 --slider cameraScroll=0 --before-wrap 3 --clip "$OUT/billow.mp4" || exit 2
-tools/clouds-lab.sh --no-build --slider view=4 --slider cameraScroll=0 --slider billowAmplitude=0 --before-wrap 3 --clip "$OUT/flat.mp4" || exit 2
+tools/clouds-lab.sh --slider view=5 --slider cameraScroll=0 --before-wrap 3 --clip "$OUT/billow.mp4" || exit 2
+tools/clouds-lab.sh --no-build --slider view=5 --slider cameraScroll=0 --slider billowAmplitude=0 --before-wrap 3 --clip "$OUT/flat.mp4" || exit 2
 python3 tools/r419-swell-loop/jumps.py "$OUT/billow.mp4" "$OUT/flat.mp4" --top 306 --bottom 430 --left 12 --right 515 --ratio 2.0
