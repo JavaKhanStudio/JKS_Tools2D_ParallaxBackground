@@ -7,6 +7,9 @@ base image ». So this runs on a page that is already done (a Ficelle MeS card: 
 
     python3 tools/texture/texture.py BASE_DIR OUT_DIR --recipe cut-paper [--seed 7] [--set grain.amount=0.1 ...]
     python3 tools/texture/texture.py --list
+    python3 tools/texture/texture.py --catalogue      every recipe as JSON: what it reads as, picked or not, its steps
+
+Which recipe looks like what, and which is picked for what: docs/textures.md (a swatch of each, at 1:1).
 
 BASE_DIR holds one or more pages (*.jplax) and their atlases (*.atlas, pages .webp or .png). OUT_DIR gets the same
 files: the .jplax copied as they are (nothing moves: the layers keep their places, sizes and speeds), each atlas copied,
@@ -112,6 +115,45 @@ RECIPES = {
     ],
 }
 
+
+# What each recipe reads as and whether it is picked: docs/textures.md (tools/texture/catalogue.py) and --catalogue print
+# it, so a session on another board picks a texture without baking one (r580). A recipe added to RECIPES without its
+# entry here fails texture_test.py.
+PICKED, UNPICKED = "picked", "unpicked"
+CATALOGUE = {
+    "grain": {"reads": "the page as painted, with a fine paper grain and a faint cloudiness over it",
+              "status": UNPICKED},
+    "card-stock": {"reads": "printed on cream card stock: lighter, a little less saturated, faint fibres",
+                   "status": UNPICKED},
+    "watercolour": {"reads": "painted on cold-press watercolour paper: a bumpy tooth lit from the top left",
+                    "status": UNPICKED},
+    "kraft": {"reads": "brown kraft paper: warm, desaturated, long visible fibres", "status": UNPICKED},
+    "cut-paper": {"reads": "shapes cut from cream paper and lifted: a bevelled edge and a soft shadow under each cut-out",
+                  "status": PICKED,
+                  "for": "every MeS card but era 1940's (Simon, parallax r568, rule #28930), saved at q82"},
+    "torn-paper": {"reads": "shapes torn from cream paper: ragged edges with a light rim of paper core, a soft shadow",
+                   "status": UNPICKED},
+    "kraft-old": {"reads": "an old print on kraft: sepia toning, faded blacks, fibres and brown age spots",
+                  "status": PICKED,
+                  "for": "the MeS card of an era 1940 capsule, the WW2 ones (Simon, parallax r568)"},
+    "old-photo": {"reads": "an old photograph: strong sepia, faded, vertical scratches and age spots",
+                  "status": UNPICKED},
+    "cut-paper-old": {"reads": "cut-paper aged: the lifted cut-outs, toned sepia and faded, a few age spots",
+                      "status": UNPICKED},
+}
+
+
+def catalogue():
+    """Every recipe as a tool reads it: name, what it reads as, its status (and what it is picked for), its steps with
+    their numbers, the command that bakes it and its swatch in docs/textures/."""
+    out = []
+    for name, steps in RECIPES.items():
+        entry = CATALOGUE.get(name, {})
+        out.append({"name": name, "reads": entry.get("reads"), "status": entry.get("status"),
+                    "for": entry.get("for"), "steps": steps,
+                    "bake": f"python3 tools/texture/texture.py BASE_DIR OUT_DIR --recipe {name}",
+                    "swatch": f"docs/textures/{name}.webp"})
+    return out
 
 # ---- periodic noise: white noise shaped in the frequency domain, so it wraps across the region ---------------------
 
@@ -450,10 +492,15 @@ def main(argv=None):
     p.add_argument("--set", action="append", default=[], help="step.key=value, e.g. grain.amount=0.1")
     p.add_argument("--quality", type=int, default=QUALITY, help="a .webp page's lossy quality (a .png is lossless)")
     p.add_argument("--list", action="store_true")
+    p.add_argument("--catalogue", action="store_true", help="every recipe as JSON (docs/textures.md says the same)")
     a = p.parse_args(argv)
+    if a.catalogue:
+        print(json.dumps(catalogue(), indent=1))
+        return 0
     if a.list:
         for name, steps in RECIPES.items():
-            print(name.ljust(12), ", ".join(s["step"] for s in steps))
+            status = CATALOGUE.get(name, {}).get("status", "?")
+            print(name.ljust(14), status.ljust(9), ", ".join(s["step"] for s in steps))
         return 0
     if not a.base or not a.out:
         p.error("BASE_DIR and OUT_DIR, or --list")

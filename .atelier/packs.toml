@@ -96,6 +96,9 @@ shader, no CSS. Noise per region, seeded by its name, periodic (a tiling strip k
 down unfiltered, the grain aliases harsher than any screen shows it. Saved at q82 as Ficelle's cards (Simon, r568):
 the grain survives it, a card's .webp ~1.75x the plain one. cut-paper is the MeS pick; kraft-old the WW2 one (era 1940
 in a capsule inventory; Simon, r568). old-photo and cut-paper-old stay as recipes, unpicked.
+Every recipe, what it reads as, picked or not and a 1:1 swatch: docs/textures.md (r580), written by
+tools/texture/catalogue.py from texture.py's RECIPES and CATALOGUE; texture.py --catalogue the same as JSON. A new
+recipe gets its CATALOGUE entry and a catalogue.py run, or texture_test.py fails.
 """
 
 # No `docs` tag (doubt d2, decision B, 2026-09-14): documentation work carries the tag of the

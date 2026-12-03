@@ -127,5 +127,36 @@ class TextureTest(unittest.TestCase):
         self.assertEqual(texture.RECIPES["cut-paper"][1]["step"], "mottle")
 
 
+
+class CatalogueTest(unittest.TestCase):
+    """docs/textures.md (r580): every recipe has its catalogue entry, its section and its swatch; the .md is what
+    catalogue.py writes today."""
+
+    def test_every_recipe_is_in_the_catalogue(self):
+        for name in texture.RECIPES:
+            entry = texture.CATALOGUE.get(name)
+            self.assertIsNotNone(entry, name + ": add it to CATALOGUE, then run tools/texture/catalogue.py")
+            self.assertTrue(entry.get("reads"), name)
+            self.assertIn(entry.get("status"), (texture.PICKED, texture.UNPICKED), name)
+            if entry["status"] == texture.PICKED:
+                self.assertTrue(entry.get("for"), name + " is picked: say for what")
+        self.assertEqual(sorted(texture.CATALOGUE), sorted(texture.RECIPES), "a CATALOGUE entry with no recipe")
+
+    def test_the_doc_lists_every_recipe_with_its_swatch(self):
+        import catalogue
+        with open(catalogue.DOC, encoding="utf-8") as f:
+            doc = f.read()
+        self.assertEqual(doc, catalogue.markdown(), "docs/textures.md is stale: run tools/texture/catalogue.py")
+        for name in ["none", *texture.RECIPES]:
+            self.assertTrue(os.path.exists(os.path.join(catalogue.SWATCHES, name + ".webp")),
+                            name + ": no swatch, run tools/texture/catalogue.py")
+        for name in texture.RECIPES:
+            self.assertIn("\n## " + name + "\n", doc)
+
+    def test_catalogue_json_names_every_recipe(self):
+        names = [e["name"] for e in texture.catalogue()]
+        self.assertEqual(names, list(texture.RECIPES))
+
+
 if __name__ == "__main__":
     unittest.main()
