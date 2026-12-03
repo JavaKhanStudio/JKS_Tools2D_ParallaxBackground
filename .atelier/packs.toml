@@ -94,8 +94,8 @@ tools/texture/texture.py, after the page is done, into a NEW folder (never over 
 shader, no CSS. Noise per region, seeded by its name, periodic (a tiling strip keeps no seam); a silhouette step
 (halo, deckle, bevel) edge-pads, never wraps. Judge a take at 1:1 (tools/texture-lab.sh, "its middle, 1:1"): scaled
 down unfiltered, the grain aliases harsher than any screen shows it. Saved at q82 as Ficelle's cards (Simon, r568):
-the grain survives it, a card's .webp ~1.75x the plain one. cut-paper is the MeS pick; kraft-old, old-photo and
-cut-paper-old are the old-picture (WW2) experiment.
+the grain survives it, a card's .webp ~1.75x the plain one. cut-paper is the MeS pick; kraft-old the WW2 one (era 1940
+in a capsule inventory; Simon, r568). old-photo and cut-paper-old stay as recipes, unpicked.
 """
 
 # No `docs` tag (doubt d2, decision B, 2026-09-14): documentation work carries the tag of the
