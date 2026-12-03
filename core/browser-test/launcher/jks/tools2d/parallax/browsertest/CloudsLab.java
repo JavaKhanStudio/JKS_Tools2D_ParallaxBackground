@@ -36,7 +36,9 @@ import jks.tools2d.parallax.pages.WholePage_Model;
  * cumulus made in the shader, nothing painted, worn as a whole sky of three layers ({@link #SKY_LAYERS}: a far bank at
  * the horizon, a middle, the near clouds), in a panel as tall as it is wide so the sky is what shows. One shader, three
  * looks by its numbers ({@link #LOOKS}): painted, cut in flat tones, soft.</li>
- * <li>the earlier rounds, kept in the last view: WISPS ({@link #WISPS_FRAGMENT}, streaks as value noise), a page's
+ * <li>the earlier rounds, kept in the last view: WISPS (streaks as value noise, Simon's pick on r556: drawn through the
+ * shipped {@code GdxLayerEffects.WISPS} since r558, its numbers the layer's; {@link #WISPS_FRAGMENT} is the lab GLSL it
+ * was written from, kept as a record), a page's
  * painted clouds under r375's BILLOW and relit ({@link #PAINTED}: calm's bank and OneNight's cumulus), and the
  * painting still under the page's tint, which is what a page does today.</li>
  * </ul>
@@ -140,6 +142,8 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 	private boolean clip;
 	private SpriteBatch batch;
 	private Texture disc;
+	/** The shipped effects, which draw the WISPS panels (r558). */
+	private final GdxLayerEffects shipped = new GdxLayerEffects();
 
 	@Override
 	public void create()
@@ -176,7 +180,9 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 				Parallax_Model model = sky.pageModel.pageList.get(0);
 				model.sizeRatio = made ? MADE_SIZE : oneNight ? ONENIGHT_SIZE : PAINTED_SIZE;
 				model.decal_Y_Ratio = made ? MADE_FOOT : oneNight ? ONENIGHT_FOOT : PAINTED_FOOT;
-				if (kind != STILL)
+				if (made)
+					wispsLayer(model, s);
+				else if (kind != STILL)
 					shaderLayer(model);
 				skies[s][kind] = hearts[n++] = heart(sky);
 				clouds[s][kind] = skies[s][kind].parallaxReader.layers.get(0);
@@ -185,6 +191,8 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 					ownDrift = clouds[s][kind].getSpeedAtRest();
 				if (kind == STILL)
 					skies[s][kind].parallaxReader.addColorTransfert(color(TINT[s]), 0);
+				else if (made)
+					skies[s][kind].parallaxReader.setLayerEffects(shipped);
 				else
 					skies[s][kind].parallaxReader.setLayerEffects(
 							effects[s][kind] = new CloudEffects(SHADER[kind], LIT[s], SHADE[s], oneNight ? ONENIGHT_PAINT : BANK_PAINT));
@@ -235,6 +243,25 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 	{
 		model.kind = Enum_LayerKind.SHADER;
 		model.shaderEffect = Enum_ShaderEffect.FOG;
+	}
+
+	/** What a page stores for WISPS (r558): the setting's numbers, colours and sun, drawn by the shipped effect. */
+	private static void wispsLayer(Parallax_Model model, int s)
+	{
+		model.kind = Enum_LayerKind.SHADER;
+		model.shaderEffect = Enum_ShaderEffect.WISPS;
+		float[] style = WISPS_STYLE[s];
+		model.cloudCoverage = style[0];
+		model.cloudCellHeight = style[1];
+		model.cloudStretch = style[2];
+		model.cloudSoftness = style[3];
+		model.cloudBase = style[4];
+		model.cloudFlatness = style[5];
+		model.cloudLining = style[6];
+		model.cloudOpacity = style[7];
+		model.cloudChurn = style[8];
+		model.cloudLit = color(LIT[s]);
+		model.cloudShade = color(SHADE[s]);
 	}
 
 	private static Color color(float[] rgb)
@@ -340,21 +367,6 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 				layer.setShaderAmplitude(ba);
 				layer.setShaderWavelength(BILLOW_WAVELENGTH);
 				layer.setShaderSpeed(BILLOW_SPEED);
-				if (kind != WISPS)
-					continue;
-				CloudEffects e = effects[s][kind];
-				float[] style = WISPS_STYLE[s];
-				float width = layer.getWidth() * layer.getPackedWidthRatio();
-				e.coverage = style[0];
-				e.cellHeight = style[1];
-				// Whole cells across the layer: the clouds run on across its tiles.
-				e.cells = Math.max(1, Math.round(width / (style[1] * style[2])));
-				e.softness = style[3];
-				e.base = style[4];
-				e.flat = style[5];
-				e.rim = style[6];
-				e.opacity = style[7];
-				e.churn = style[8];
 			}
 		}
 		int[][] shown = VIEW_PANELS[v];
@@ -442,6 +454,8 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 		float sunY = made ? SKY_SUN_FOOT + SKY_SUN_RISE * (float) Math.sin(angle) : SUN_FOOT + SUN_RISE * (float) Math.sin(angle);
 		if (made)
 			cumulusEffects[s].see(LOOKS[kind - CUMULUS], sunX / WORLD_WIDTH, sunY / viewHeight, WORLD_WIDTH / viewHeight);
+		else if (kind == WISPS)
+			sky.parallaxReader.setCloudSun(sunX / WORLD_WIDTH, sunY / viewHeight);
 		else if (kind != STILL)
 		{
 			effects[s][kind].sunX = sunX / WORLD_WIDTH;
@@ -473,6 +487,7 @@ public class CloudsLab extends ApplicationAdapter implements LabKit.Clip
 	{
 		batch.dispose();
 		disc.dispose();
+		shipped.dispose();
 	}
 
 	/** A CUMULUS sky's effects: each of its layers through {@link #CUMULUS_FRAGMENT}, at its own numbers. */

@@ -221,6 +221,17 @@ public class PlaxBackground extends BaseAppState
 	public void setDetail(Enum_Detail level)
 	{reader.setDetail(level);}
 
+	/**
+	 * Where the sun or moon lighting the WISPS layers stands, fractions of the view from its bottom-left, in place of
+	 * each page's, as {@link ParallaxPageReader#setCloudSun} (r558). Never stored.
+	 */
+	public void setCloudSun(float x, float y)
+	{reader.setCloudSun(x, y);}
+
+	/** Each page's own sun back ({@link ParallaxPageReader#clearCloudSun}). */
+	public void clearCloudSun()
+	{reader.clearCloudSun();}
+
 	/** From which levels the layers named {@code name} are drawn, as {@link ParallaxPageReader#setLayerDetail}; null: as every other. */
 	public void setLayerDetail(String name, LayerDetail layerDetail)
 	{reader.setLayerDetail(name, layerDetail);}

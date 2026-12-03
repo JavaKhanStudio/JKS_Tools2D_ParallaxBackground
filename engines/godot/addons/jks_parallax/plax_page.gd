@@ -18,6 +18,10 @@ const LAYER_DEFAULTS := {
 	"animRegion": "", "animX": 0, "animY": 0, "animFps": 12.0,
 	"glintStrength": 0.0,
 	"mirrorHorizon": 1.0, "mirrorDepth": 3.0,
+	"cloudCoverage": 0.52, "cloudCellHeight": 2.2, "cloudStretch": 6.0, "cloudSoftness": 0.3, "cloudBase": 0.45,
+	"cloudFlatness": 0.6, "cloudLining": 0.2, "cloudOpacity": 0.75, "cloudChurn": 0.04,
+	"cloudLit": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0}, "cloudShade": {"r": 0.5, "g": 0.64, "b": 0.86, "a": 1.0},
+	"cloudSunX": 0.31, "cloudSunY": 0.87,
 }
 ## The layer kinds this reader knows (Enum_LayerKind): a page naming another fails to load, as in libGDX. A PARTICLES
 ## layer's particlesGodot scene is instanced by PlaxBackground, a SHADER layer drawn through PlaxEffects, a SEQUENCE

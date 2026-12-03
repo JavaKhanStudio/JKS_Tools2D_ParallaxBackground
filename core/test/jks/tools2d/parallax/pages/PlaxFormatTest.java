@@ -117,7 +117,7 @@ class PlaxFormatTest
 			assertEquals(Enum_LayerKind.IMAGE, layer.kind, "files older than format 5 hold image layers");
 		original.pageModel.pageList.add(emptyLayer());
 		original.pageModel.pageList.add(particleLayer());
-		original.pageModel.pageList.add(mirror(glint(shaderLayer())));
+		original.pageModel.pageList.add(wisps(mirror(glint(shaderLayer()))));
 		original.pageModel.pageList.add(sequenceLayer());
 		original.pageModel.pageList.add(floorLayer());
 		original.pageModel.pageList.add(lurkerLayer());
@@ -155,6 +155,9 @@ class PlaxFormatTest
 		assertEquals(0.45f, fog.glintStrength, "its glint is stored since format 17");
 		assertEquals(0.21875f, fog.mirrorHorizon, "its mirror's horizon is stored since format 18");
 		assertEquals(2.5f, fog.mirrorDepth, "and its depth");
+		assertEquals(0.6f, fog.cloudCoverage, "its clouds are stored since format 19");
+		assertEquals(new Color(0.045f, 0.07f, 0.15f, 1), fog.cloudShade, "their shaded colour");
+		assertEquals(0.8f, fog.cloudSunY, "and their sun");
 		assertEquals(new Color(0.2f, 0.3f, 0.5f, 1), reread.fogColor, "and the fog's colour");
 		Parallax_Model ground = reread.pageModel.pageList.get(reread.pageModel.pageList.size() - 3);
 		assertEquals(Enum_LayerKind.SEQUENCE, ground.kind, "SEQUENCE is a kind since format 8");
@@ -208,6 +211,60 @@ class PlaxFormatTest
 		layer.mirrorHorizon = 0.21875f;
 		layer.mirrorDepth = 2.5f;
 		return layer;
+	}
+
+	/** A WISPS layer's clouds (format 19): the clouds lab's cold forest night, its moon high on the right. */
+	static Parallax_Model wisps(Parallax_Model layer)
+	{
+		layer.cloudCoverage = 0.6f;
+		layer.cloudCellHeight = 2;
+		layer.cloudStretch = 7;
+		layer.cloudSoftness = 0.35f;
+		layer.cloudBase = 0.4f;
+		layer.cloudFlatness = 0.5f;
+		layer.cloudLining = 0.9f;
+		layer.cloudOpacity = 0.7f;
+		layer.cloudChurn = 0.03f;
+		layer.cloudLit = new Color(0.5f, 0.6f, 0.8f, 1);
+		layer.cloudShade = new Color(0.045f, 0.07f, 0.15f, 1);
+		layer.cloudSunX = 0.7f;
+		layer.cloudSunY = 0.8f;
+		return layer;
+	}
+
+	/** WISPS is stored by name, its clouds beside it. */
+	@Test
+	void aWispsLayerKeepsItsEffectAndItsClouds() throws IOException
+	{
+		WholePage_Model original = read(Files.readAllBytes(ROOT.resolve("core/test-data/samples/hiver/Hiver.plax")));
+		Parallax_Model sky = wisps(shaderLayer());
+		sky.shaderEffect = Enum_ShaderEffect.WISPS;
+		original.pageModel.pageList.add(sky);
+
+		WholePage_Model reread = read(write(original));
+		Parallax_Model clouds = reread.pageModel.pageList.get(reread.pageModel.pageList.size() - 1);
+		assertEquals(Enum_ShaderEffect.WISPS, clouds.shaderEffect);
+		assertEquals(7, clouds.cloudStretch);
+		assertEquals(new Color(0.5f, 0.6f, 0.8f, 1), clouds.cloudLit);
+		assertEquals(0.7f, clouds.cloudSunX);
+		assertPageEquals(original, reread);
+	}
+
+	/** Format 18 has no clouds: written there, a layer reads Parallax_Model's, the clouds lab's day. */
+	@Test
+	void format18FilesStillLoadWithoutClouds() throws IOException
+	{
+		WholePage_Model original = read(Files.readAllBytes(ROOT.resolve("core/test-data/samples/hiver/Hiver.plax")));
+		original.pageModel.pageList.add(wisps(mirror(glint(shaderLayer()))));
+
+		byte[] written = write(original, 18);
+		assertEquals(18, written[2], "format version");
+
+		WholePage_Model reread = read(written);
+		Parallax_Model fog = reread.pageModel.pageList.get(reread.pageModel.pageList.size() - 1);
+		assertEquals(2.5f, fog.mirrorDepth, "format 18 has the mirror");
+		original.pageModel.pageList.set(original.pageModel.pageList.size() - 1, mirror(glint(shaderLayer())));
+		assertPageEquals(original, reread);
 	}
 
 	/** MIRROR is stored by name, as every effect since format 7, its water's horizon and depth beside it. */
@@ -825,6 +882,19 @@ class PlaxFormatTest
 			assertEquals(expected.glintStrength, actual.glintStrength, name);
 			assertEquals(expected.mirrorHorizon, actual.mirrorHorizon, name);
 			assertEquals(expected.mirrorDepth, actual.mirrorDepth, name);
+			assertEquals(expected.cloudCoverage, actual.cloudCoverage, name);
+			assertEquals(expected.cloudCellHeight, actual.cloudCellHeight, name);
+			assertEquals(expected.cloudStretch, actual.cloudStretch, name);
+			assertEquals(expected.cloudSoftness, actual.cloudSoftness, name);
+			assertEquals(expected.cloudBase, actual.cloudBase, name);
+			assertEquals(expected.cloudFlatness, actual.cloudFlatness, name);
+			assertEquals(expected.cloudLining, actual.cloudLining, name);
+			assertEquals(expected.cloudOpacity, actual.cloudOpacity, name);
+			assertEquals(expected.cloudChurn, actual.cloudChurn, name);
+			assertEquals(expected.cloudLit, actual.cloudLit, name);
+			assertEquals(expected.cloudShade, actual.cloudShade, name);
+			assertEquals(expected.cloudSunX, actual.cloudSunX, name);
+			assertEquals(expected.cloudSunY, actual.cloudSunY, name);
 		}
 		assertEquals(expected.parallaxScalingSpeedX, actual.parallaxScalingSpeedX, name);
 		assertEquals(expected.parallaxScalingSpeedY, actual.parallaxScalingSpeedY, name);

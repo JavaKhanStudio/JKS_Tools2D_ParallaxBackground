@@ -243,6 +243,10 @@ public class JmeParallaxShots extends SimpleApplication
 		bg.speedConstantY = scene.speedY;
 		bg.getReader().setDolly(scene.dolly);
 		bg.getReader().setDetail(scene.detail);
+		if (scene.cloudSun != null)
+			bg.setCloudSun(scene.cloudSun[0], scene.cloudSun[1]);
+		else
+			bg.clearCloudSun();
 		bg.getReader().setLayerDefaultDetail(scene.detailDefault);
 		for (String name : detailed)
 			bg.getReader().setLayerDetail(name, null);

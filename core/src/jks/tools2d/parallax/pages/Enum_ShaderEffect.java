@@ -37,7 +37,16 @@ public enum Enum_ShaderEffect
 	 * colour {@link Parallax_Model#mirrorDepth} world units under it. Its four numbers are Simon's (GdxLayerEffects'
 	 * MIRROR_*); amplitude, wavelength and speed are the swell's. Its periods are SWELL's.
 	 */
-	MIRROR;
+	MIRROR,
+	/**
+	 * Wisps of cloud made in the shader (r558, the clouds lab's WISPS, Simon on r556: "the only one worth a damn so far
+	 * [...] for more realistic scenes"): streaks of value noise, the layer's image never read, lit from where the sun or
+	 * moon stands ({@link Parallax_Model#cloudSunX}), in two colours ({@link Parallax_Model#cloudLit},
+	 * {@link Parallax_Model#cloudShade}) so day and night are numbers. Its shape is its own numbers (coverage, cell
+	 * height, stretch, softness, base, flatness, silver lining, opacity, churn: Parallax_Model's cloud*); amplitude,
+	 * wavelength and speed are not read. It tiles: a whole number of its cells across the layer.
+	 */
+	WISPS;
 
 	/** How many wavelengths FOG's patches run before they repeat: its x frequencies are 7, 17 and 23 per 8. SWELL's and MIRROR's too. */
 	public static final int FOG_PERIOD = 8;

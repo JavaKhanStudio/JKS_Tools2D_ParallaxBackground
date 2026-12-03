@@ -223,6 +223,18 @@ public class Parallax_Heart implements Disposable
 	public void setDetail(Enum_Detail level)
 	{parallaxReader.setDetail(level);}
 
+	/**
+	 * Where the sun or moon lighting the WISPS layers stands (r558, {@link ParallaxPageReader#setCloudSun}), fractions of
+	 * the view from its bottom-left, in place of each page's; kept across {@link #setPage} and the transferts. Never
+	 * stored.
+	 */
+	public void setCloudSun(float x, float y)
+	{parallaxReader.setCloudSun(x, y);}
+
+	/** Each page's own sun back. */
+	public void clearCloudSun()
+	{parallaxReader.clearCloudSun();}
+
 	public Enum_Detail getDetail()
 	{return parallaxReader.getDetail();}
 

@@ -19,7 +19,7 @@ extends RefCounted
 ## r408), its numbers set by apply.
 
 ## The effects this reader draws: a page naming another fails to load, as in libGDX.
-const EFFECTS := ["WAVE", "FOG", "SWELL", "MIRROR"]
+const EFFECTS := ["WAVE", "FOG", "SWELL", "MIRROR", "WISPS"]
 ## Enum_ShaderEffect.FOG_PERIOD: how many wavelengths FOG's patches run before they repeat, SWELL's and MIRROR's
 ## waves too.
 const FOG_PERIOD := 8
@@ -37,6 +37,10 @@ const MIRROR_SUN_X := 0.25
 const MIRROR_SUN_WIDTH := 0.45
 ## GdxLayerEffects.MIRROR_*: MIRROR's strength, relief, shine and tint, which a page does not store (r455).
 const MIRROR_NUMBERS := Vector4(0.15, 3.0, 1.0, 1.0)
+## GdxLayerEffects.CHURN_SLIDE: how far WISPS' three finer octaves slide per cell of churn, across and up (r558).
+const CHURN_SLIDE := [1.0, -0.5, -1.6, -1.1, 2.3, -2.0]
+## GdxLayerEffects.CLOUD_PERIOD_UP: WISPS' noise's period up, in an octave's cells (its hash takes y modulo 289).
+const CLOUD_PERIOD_UP := 289.0
 const GLINT_ACROSS := [1.0, 1.37, 0.53]
 const GLINT_UP := [1.0, -0.71, 1.3]
 
@@ -191,6 +195,62 @@ void fragment() {
 }
 """
 
+## WISPS (r558, GdxLayerEffects.WISPS): streaks of value noise made here, the image read by glinted() only; four
+## octaves over cloud.z whole cells across the layer, the finer three slid by churn_a and churn_b (wrapped on the CPU at
+## their periods: _apply_clouds); a threshold the coverage sets less a height cost; lit by how the noise falls toward
+## light, the sun or moon in the view (y up), between shade and lit; a silver lining (tone.x) near it.
+const _WISPS := _HEAD + """uniform vec4 cloud = vec4(0.5, 0.3, 1.0, 1.0);
+uniform vec2 shape = vec2(0.45, 0.6);
+uniform vec2 tone = vec2(0.2, 0.75);
+uniform vec3 lit = vec3(1.0);
+uniform vec3 shade = vec3(0.5);
+uniform vec2 light = vec2(0.5, 0.8);
+uniform vec4 churn_a;
+uniform vec2 churn_b;
+float permute(float x) {
+	return mod((34.0 * x + 1.0) * x, 289.0);
+}
+float hash(float x, float y) {
+	return permute(permute(permute(mod(x, 289.0)) + mod(y, 289.0))) / 289.0;
+}
+float noise(vec2 p, float period) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float x0 = mod(i.x, period);
+	float x1 = mod(i.x + 1.0, period);
+	return mix(mix(hash(x0, i.y), hash(x1, i.y), f.x), mix(hash(x0, i.y + 1.0), hash(x1, i.y + 1.0), f.x), f.y);
+}
+float field(vec2 p) {
+	float n = 0.5 * noise(p, cloud.z);
+	n += 0.25 * noise(2.0 * p + churn_a.xy, 2.0 * cloud.z);
+	n += 0.125 * noise(4.0 * p + churn_a.zw, 4.0 * cloud.z);
+	return n;
+}
+void fragment() {
+	vec2 l = local(UV);
+	float h = l.y / size.y;
+	vec2 cell = vec2(size.x / cloud.z, cloud.w);
+	vec2 p = l / cell;
+	float n = field(p);
+	float fine = 0.0625 * noise(8.0 * p + churn_b, 8.0 * cloud.z);
+	float cost = h < shape.x ? (shape.x - h) * shape.y : (h - shape.x) / (1.0 - shape.x) * 0.16;
+	cost += 0.5 * (1.0 - smoothstep(0.0, 0.12, h) * smoothstep(0.0, 0.1, 1.0 - h));
+	float d = (n + fine) / 0.9375 - mix(0.72, 0.28, cloud.x) - cost;
+	float alpha = smoothstep(0.0, max(cloud.y, 0.004), d);
+	vec2 to_sun = (light - vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y)) * vec2(across.x / up.x, 1.0);
+	vec2 s = to_sun / max(length(to_sun), 0.0001);
+	float toward = field(p + 0.4 * s * cell.y / cell);
+	float lit_by = clamp(0.5 + 4.5 * (n - toward) + 0.45 * (h - shape.x) - 0.6 * d, 0.0, 1.0);
+	vec3 color = mix(shade, lit, lit_by);
+	float thin = 1.0 - smoothstep(0.0, 3.0 * cloud.y + 0.06, d);
+	float near = 1.0 - smoothstep(0.0, 0.55, length(to_sun));
+	color = mix(color, min(vec3(1.0), 1.15 * lit), tone.x * thin * near);
+	vec4 image = texture(TEXTURE, UV);
+	COLOR = hazed(glinted(TEXTURE, tint * vec4(color, alpha * tone.y), image, UV, SCREEN_UV), SCREEN_UV);
+}
+"""
+
 ## PLAIN: no effect, the depth fog only.
 const _PLAIN := _HEAD + """void fragment() {
 	COLOR = hazed(tint * texture(TEXTURE, UV), SCREEN_UV);
@@ -214,7 +274,7 @@ static func material(effect_name: String) -> ShaderMaterial:
 ## The canvas_item shader code of effect `effect_name` (WAVE when it is none of the others); PlaxRings makes a spatial
 ## shader of it for a band (r59).
 static func code(effect_name: String) -> String:
-	return {"FOG": _FOG, "SWELL": _SWELL, "MIRROR": _MIRROR, "PLAIN": _PLAIN}.get(effect_name, _WAVE)
+	return {"FOG": _FOG, "SWELL": _SWELL, "MIRROR": _MIRROR, "WISPS": _WISPS, "PLAIN": _PLAIN}.get(effect_name, _WAVE)
 
 
 ## ParallaxLayer.getShaderPhase: speed * seconds wrapped to where the effect repeats (one wavelength, FOG_PERIOD for
@@ -330,6 +390,41 @@ static func apply(
 	_apply_glint(m, l, seconds)
 	if effect == "MIRROR":
 		_apply_mirror(m, l)
+	elif effect == "WISPS":
+		_apply_clouds(m, l, seconds)
+
+
+## GdxLayerEffects.cloudUniforms: WISPS' numbers; whole cells across the layer; its sun as drawn (the game's,
+## PlaxBackground.set_cloud_sun, or the page's); each finer octave's churn wrapped at its period, so it never jumps.
+static func _apply_clouds(m: ShaderMaterial, l: Dictionary, seconds: float) -> void:
+	var model: Dictionary = l.model
+	var height := maxf(0.01, float(model.cloudCellHeight))
+	var width: float = l.width * l.packed_w
+	var cells := maxf(1.0, floorf(width / (height * maxf(0.01, float(model.cloudStretch))) + 0.5))
+	m.set_shader_parameter("cloud", Vector4(model.cloudCoverage, model.cloudSoftness, cells, height))
+	m.set_shader_parameter("shape", Vector2(minf(0.99, float(model.cloudBase)), model.cloudFlatness))
+	m.set_shader_parameter("tone", Vector2(model.cloudLining, model.cloudOpacity))
+	m.set_shader_parameter("lit", _rgb(model.cloudLit))
+	m.set_shader_parameter("shade", _rgb(model.cloudShade))
+	var sun: Vector2 = l.get("cloud_sun", Vector2(model.cloudSunX, model.cloudSunY))
+	m.set_shader_parameter("light", sun)
+	var churned := seconds * float(model.cloudChurn)
+	var o: Array[float] = []
+	for k in 3:
+		o.append(_wrapped(churned * CHURN_SLIDE[2 * k], (2 << k) * cells))
+		o.append(_wrapped(churned * CHURN_SLIDE[2 * k + 1], CLOUD_PERIOD_UP))
+	m.set_shader_parameter("churn_a", Vector4(o[0], o[1], o[2], o[3]))
+	m.set_shader_parameter("churn_b", Vector2(o[4], o[5]))
+
+
+static func _rgb(c: Dictionary) -> Vector3:
+	return Vector3(c.get("r", 0.0), c.get("g", 0.0), c.get("b", 0.0))
+
+
+## `value` modulo `period`, in 0 to period.
+static func _wrapped(value: float, period: float) -> float:
+	var r := fmod(value, period)
+	return r + period if r < 0 else r
 
 
 ## GdxLayerEffects.mirrorUniforms: MIRROR's numbers, the horizon's height in local() and the depth, the page's sky.

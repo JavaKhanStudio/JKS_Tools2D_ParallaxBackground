@@ -4,6 +4,7 @@ import java.io.InputStream;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.utils.StreamUtils;
 import com.esotericsoftware.kryo.io.Input;
 
@@ -89,6 +90,19 @@ public final class Utils_Page
 		model.glintStrength = page.getGlintStrength();
 		model.mirrorHorizon = page.getMirrorHorizon();
 		model.mirrorDepth = page.getMirrorDepth();
+		model.cloudCoverage = page.getCloudCoverage();
+		model.cloudCellHeight = page.getCloudCellHeight();
+		model.cloudStretch = page.getCloudStretch();
+		model.cloudSoftness = page.getCloudSoftness();
+		model.cloudBase = page.getCloudBase();
+		model.cloudFlatness = page.getCloudFlatness();
+		model.cloudLining = page.getCloudLining();
+		model.cloudOpacity = page.getCloudOpacity();
+		model.cloudChurn = page.getCloudChurn();
+		model.cloudLit = new Color(page.getCloudLit());
+		model.cloudShade = new Color(page.getCloudShade());
+		model.cloudSunX = page.getCloudSunX();
+		model.cloudSunY = page.getCloudSunY();
 		return model;
 	}
 }

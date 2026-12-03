@@ -114,5 +114,8 @@ class JsonPageTest
 		assertEquals(0, layer.glintStrength);
 		assertEquals(1, layer.mirrorHorizon);
 		assertEquals(Parallax_Model.DEFAULT_MIRROR_DEPTH, layer.mirrorDepth);
+		assertEquals(0.52f, layer.cloudCoverage, "the clouds lab's day");
+		assertEquals(new Parallax_Model().cloudShade, layer.cloudShade);
+		assertEquals(new Parallax_Model().cloudSunX, layer.cloudSunX);
 	}
 }

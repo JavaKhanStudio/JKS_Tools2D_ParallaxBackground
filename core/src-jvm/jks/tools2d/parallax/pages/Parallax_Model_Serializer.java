@@ -1,5 +1,6 @@
 package jks.tools2d.parallax.pages;
 
+import com.badlogic.gdx.graphics.Color;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.KryoException;
 import com.esotericsoftware.kryo.Serializer;
@@ -116,6 +117,16 @@ public class Parallax_Model_Serializer extends Serializer<Parallax_Model>
 		{
 			output.writeFloat(model.mirrorHorizon);
 			output.writeFloat(model.mirrorDepth);
+		}
+
+		if (WholePage_Model_Serializer.currentVersion(kryo) >= 19)
+		{
+			for (float value : clouds(model))
+				output.writeFloat(value);
+			writeColor(output, model.cloudLit);
+			writeColor(output, model.cloudShade);
+			output.writeFloat(model.cloudSunX);
+			output.writeFloat(model.cloudSunY);
 		}
 	}
 
@@ -238,6 +249,42 @@ public class Parallax_Model_Serializer extends Serializer<Parallax_Model>
 			model.mirrorDepth = input.readFloat();
 		}
 
+		if (WholePage_Model_Serializer.currentVersion(kryo) >= 19)
+		{
+			model.cloudCoverage = input.readFloat();
+			model.cloudCellHeight = input.readFloat();
+			model.cloudStretch = input.readFloat();
+			model.cloudSoftness = input.readFloat();
+			model.cloudBase = input.readFloat();
+			model.cloudFlatness = input.readFloat();
+			model.cloudLining = input.readFloat();
+			model.cloudOpacity = input.readFloat();
+			model.cloudChurn = input.readFloat();
+			readColor(input, model.cloudLit);
+			readColor(input, model.cloudShade);
+			model.cloudSunX = input.readFloat();
+			model.cloudSunY = input.readFloat();
+		}
+
 		return model;
 	}
+
+	/** A WISPS layer's numbers, in the order format 19 stores them (r558). */
+	private static float[] clouds(Parallax_Model model)
+	{
+		return new float[] { model.cloudCoverage, model.cloudCellHeight, model.cloudStretch, model.cloudSoftness, model.cloudBase,
+				model.cloudFlatness, model.cloudLining, model.cloudOpacity, model.cloudChurn };
+	}
+
+	/** A layer's colour as four floats, r, g, b, a: not through Color_Serializer, which writes them a, b, g, r with a reference. */
+	private static void writeColor(Output output, Color color)
+	{
+		output.writeFloat(color.r);
+		output.writeFloat(color.g);
+		output.writeFloat(color.b);
+		output.writeFloat(color.a);
+	}
+
+	private static void readColor(Input input, Color color)
+	{color.set(input.readFloat(), input.readFloat(), input.readFloat(), input.readFloat());}
 }

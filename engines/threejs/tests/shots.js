@@ -71,6 +71,9 @@ async function shots() {
     // ParallaxShots: the dolly (r278) for the scene's zoom.
     bg.dolly = !!scene.dolly && BREAK !== 'dolly';
     setDetails(bg, scene);
+    // Where the game puts the WISPS layers' sun (Round.java's "cloudSun", r558); without it, each page's own.
+    if (scene.cloudSun) bg.setCloudSun(scene.cloudSun[0], scene.cloudSun[1]);
+    else bg.clearCloudSun();
     const zoom = scene.zoom ?? [1, 1];
     let resizeAt = scene.resize ?? null, tint = scene.tint ?? null;
     // One transfer, or a list of them started one after the other.

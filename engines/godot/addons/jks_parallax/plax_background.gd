@@ -149,6 +149,9 @@ var _details := {}
 var _default_detail := PlaxDetail.DEFAULT
 # Seconds acted: the SHADER layers' clock, shared by both pages of a cross-fade (ParallaxPageReader.effectTime).
 var _effect_time := 0.0
+## Where the game puts the sun or moon lighting WISPS layers (set_cloud_sun); unset, each page's own.
+var _cloud_sun_set := false
+var _cloud_sun := Vector2.ZERO
 # The game's seed for the SEQUENCE layers, when _has_sequence_seed (set_sequence_seed).
 var _sequence_seed := 0
 var _has_sequence_seed := false
@@ -275,6 +278,20 @@ func set_layer_detail(layer_name: String, rule: Dictionary) -> void:
 func set_layer_default_detail(rule: Dictionary) -> void:
 	_default_detail = PlaxDetail.rule(rule)
 	PlaxDetail.apply_all(self)
+
+
+## ParallaxPageReader.setCloudSun (r558): where the sun or moon lighting the WISPS layers stands, fractions of the
+## view's width and height from its bottom-left, in place of each page's; never stored. clear_cloud_sun gives the pages
+## theirs.
+func set_cloud_sun(x: float, y: float) -> void:
+	_cloud_sun_set = true
+	_cloud_sun = Vector2(x, y)
+	_redraw()
+
+
+func clear_cloud_sun() -> void:
+	_cloud_sun_set = false
+	_redraw()
 
 
 ## ParallaxPageReader.reveal: the next sighting of every LURKER layer named `layer_name` shows its figure, at once when
@@ -829,6 +846,11 @@ func _draw_layer(l: Dictionary, patches := false) -> void:
 		PlaxEffects.set_grade(_target.material, _style.color,
 				_style.grade_at(_new_alpha, l.slot, maxi(layers.size(), transfer_layers.size())))
 	if m.kind == "SHADER" and l.drawn_effect != "":
+		# Where a WISPS layer's sun is drawn: the game's, or its page's (ParallaxLayer.setCloudSunDrawn).
+		if _cloud_sun_set:
+			l.cloud_sun = _cloud_sun
+		else:
+			l.erase("cloud_sun")
 		PlaxEffects.apply(_target.material, l, _effect_time, view_w, view_h, anchor.x, anchor.y,
 				Vector2(1.0 if _repeat_x else 0.0, 1.0 if _repeat_y else 0.0))
 	if _target.material:

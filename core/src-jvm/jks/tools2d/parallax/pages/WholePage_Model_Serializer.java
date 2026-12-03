@@ -48,13 +48,17 @@ import com.esotericsoftware.kryo.io.Output;
  * 0: no layer glints.</li>
  * <li>version 18: the version 17 layout with each layer's mirrorHorizon and mirrorDepth (floats) stored after
  * glintStrength. Older files read 1 and {@link Parallax_Model#DEFAULT_MIRROR_DEPTH}, and have no MIRROR layer.</li>
+ * <li>version 19: the version 18 layout with each layer's WISPS clouds stored after mirrorDepth: cloudCoverage,
+ * cloudCellHeight, cloudStretch, cloudSoftness, cloudBase, cloudFlatness, cloudLining, cloudOpacity, cloudChurn
+ * (floats), cloudLit and cloudShade (r, g, b, a floats each), cloudSunX and cloudSunY (floats). Older files read
+ * Parallax_Model's defaults, and have no WISPS layer.</li>
  * </ul>
  */
 public class WholePage_Model_Serializer extends Serializer<WholePage_Model>
 {
 	/** Never a valid first byte in version 1, where the first color's reference marker is always 0x01. */
 	static final byte VERSION_MARKER = (byte) 0xF2;
-	static final int CURRENT_VERSION = 18;
+	static final int CURRENT_VERSION = 19;
 	static final String VERSION_KEY = "plaxFormatVersion";
 
 	private final int writeVersion;

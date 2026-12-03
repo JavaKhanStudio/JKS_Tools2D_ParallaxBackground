@@ -244,6 +244,78 @@ public class GdxLayerEffects implements LayerEffects, Disposable
 			+ "}\n";
 
 	/**
+	 * WISPS (r558, the clouds lab's, Simon on r556): streaks of cloud made here, the layer's image never read but by
+	 * glinted(). Value noise over a lattice of u_cloud.z whole cells across the layer (so it tiles), u_cloud.w world units
+	 * tall, four octaves, the three finer ones slid by the churn (u_churnA, u_churnB: each octave's offset, wrapped on
+	 * the CPU at its period, so it never jumps: {@link #cloudUniforms}). A cloud is where the noise passes a threshold
+	 * the coverage (u_cloud.x) sets, less what its height costs: u_shape.y a layer's height under the base (u_shape.x),
+	 * slowly above, and all of it toward the layer's foot and top, where it fades out (no seam on Y). Lit by how the
+	 * noise falls toward the sun or moon (u_light, in the view; a second, three-octave read), between u_shade and u_lit;
+	 * a silver lining (u_tone.x) on thin edges near it; u_tone.y its opacity. The hash is a permutation polynomial on
+	 * whole numbers, exact in a float's 24 bits only: a GPU without highp fragments refuses it, and the layer is drawn
+	 * plain.
+	 */
+	static final String WISPS = FRAGMENT_HEAD
+			+ "#if defined(GL_ES) && !defined(GL_FRAGMENT_PRECISION_HIGH)\n"
+			+ "#error WISPS needs highp floats: its hash is exact in 24 bits only\n"
+			+ "#endif\n"
+			+ "uniform vec4 u_cloud;\n"
+			+ "uniform vec2 u_shape;\n"
+			+ "uniform vec2 u_tone;\n"
+			+ "uniform vec3 u_lit;\n"
+			+ "uniform vec3 u_shade;\n"
+			+ "uniform vec2 u_light;\n"
+			+ "uniform vec4 u_churnA;\n"
+			+ "uniform vec2 u_churnB;\n"
+			+ "float permute(float x)\n"
+			+ "{\n"
+			+ "	return mod((34.0 * x + 1.0) * x, 289.0);\n"
+			+ "}\n"
+			+ "float hash(float x, float y)\n"
+			+ "{\n"
+			+ "	return permute(permute(permute(mod(x, 289.0)) + mod(y, 289.0))) / 289.0;\n"
+			+ "}\n"
+			+ "float noise(vec2 p, float period)\n"
+			+ "{\n"
+			+ "	vec2 i = floor(p);\n"
+			+ "	vec2 f = fract(p);\n"
+			+ "	f = f * f * (3.0 - 2.0 * f);\n"
+			+ "	float x0 = mod(i.x, period);\n"
+			+ "	float x1 = mod(i.x + 1.0, period);\n"
+			+ "	return mix(mix(hash(x0, i.y), hash(x1, i.y), f.x), mix(hash(x0, i.y + 1.0), hash(x1, i.y + 1.0), f.x), f.y);\n"
+			+ "}\n"
+			+ "float field(vec2 p)\n"
+			+ "{\n"
+			+ "	float n = 0.5 * noise(p, u_cloud.z);\n"
+			+ "	n += 0.25 * noise(2.0 * p + u_churnA.xy, 2.0 * u_cloud.z);\n"
+			+ "	n += 0.125 * noise(4.0 * p + u_churnA.zw, 4.0 * u_cloud.z);\n"
+			+ "	return n;\n"
+			+ "}\n"
+			+ "void main()\n"
+			+ "{\n"
+			+ "	vec2 l = local();\n"
+			+ "	float up = l.y / u_size.y;\n"
+			+ "	vec2 cell = vec2(u_size.x / u_cloud.z, u_cloud.w);\n"
+			+ "	vec2 p = l / cell;\n"
+			+ "	float n = field(p);\n"
+			+ "	float fine = 0.0625 * noise(8.0 * p + u_churnB, 8.0 * u_cloud.z);\n"
+			+ "	float cost = up < u_shape.x ? (u_shape.x - up) * u_shape.y : (up - u_shape.x) / (1.0 - u_shape.x) * 0.16;\n"
+			+ "	cost += 0.5 * (1.0 - smoothstep(0.0, 0.12, up) * smoothstep(0.0, 0.1, 1.0 - up));\n"
+			+ "	float d = (n + fine) / 0.9375 - mix(0.72, 0.28, u_cloud.x) - cost;\n"
+			+ "	float alpha = smoothstep(0.0, max(u_cloud.y, 0.004), d);\n"
+			+ "	vec2 toSun = (u_light - v_view) * vec2(u_across.x / u_up.x, 1.0);\n"
+			+ "	vec2 s = toSun / max(length(toSun), 0.0001);\n"
+			+ "	float toward = field(p + 0.4 * s * cell.y / cell);\n"
+			+ "	float lit = clamp(0.5 + 4.5 * (n - toward) + 0.45 * (up - u_shape.x) - 0.6 * d, 0.0, 1.0);\n"
+			+ "	vec3 color = mix(u_shade, u_lit, lit);\n"
+			+ "	float thin = 1.0 - smoothstep(0.0, 3.0 * u_cloud.y + 0.06, d);\n"
+			+ "	float near = 1.0 - smoothstep(0.0, 0.55, length(toSun));\n"
+			+ "	color = mix(color, min(vec3(1.0), 1.15 * u_lit), u_tone.x * thin * near);\n"
+			+ "	vec4 image = texture2D(u_texture, v_texCoords);\n"
+			+ "	gl_FragColor = hazed(glinted(v_color * vec4(color, alpha * u_tone.y), image, v_texCoords));\n"
+			+ "}\n";
+
+	/**
 	 * The page fog ({@link LayerEffects#beginPageFog}): the tint a uniform, the batch color's red the layer's fog, its
 	 * green which page's fog colour, its blue how much darker a tower's strip is drawn (0 for every other layer:
 	 * {@link ParallaxLayer#drawTower}), its alpha the layer's. Mixed as hazed() does, after the darkening.
@@ -296,7 +368,9 @@ public class GdxLayerEffects implements LayerEffects, Disposable
 			cells = new int[EFFECTS.length + 1], grade = new int[EFFECTS.length + 1], across = new int[EFFECTS.length + 1], up = new int[EFFECTS.length + 1],
 			glint = new int[EFFECTS.length + 1], sun = new int[EFFECTS.length + 1], glintA = new int[EFFECTS.length + 1], glintB = new int[EFFECTS.length + 1],
 			wrap = new int[EFFECTS.length + 1], mirror = new int[EFFECTS.length + 1], mirrorAt = new int[EFFECTS.length + 1],
-			sky = new int[EFFECTS.length + 1], zenith = new int[EFFECTS.length + 1];
+			sky = new int[EFFECTS.length + 1], zenith = new int[EFFECTS.length + 1], cloud = new int[EFFECTS.length + 1], shape = new int[EFFECTS.length + 1],
+			tone = new int[EFFECTS.length + 1], lit = new int[EFFECTS.length + 1], shade = new int[EFFECTS.length + 1], light = new int[EFFECTS.length + 1],
+			churnA = new int[EFFECTS.length + 1], churnB = new int[EFFECTS.length + 1];
 	/** The view's size in world units, which FOG's noise is laid across, and where the layers' x and y 0 are ({@link #setView}). */
 	private float viewWidth, viewHeight, viewLeft, viewFloor;
 	/** SWELL's u_wrap: 1 on an axis the page repeats on, 0 on one it does not ({@link #setRepeat}); unset, across only. */
@@ -313,7 +387,7 @@ public class GdxLayerEffects implements LayerEffects, Disposable
 	private boolean pageFogFailed, inPageFog;
 	/** Its uniforms' locations: -1 for one the GPU's compiler dropped, which is then not set. */
 	private int pageFogTint, pageFogColor, pageFogIncoming;
-	private final float[] numbers = new float[15], glints = new float[14], mirrors = new float[12];
+	private final float[] numbers = new float[15], glints = new float[14], mirrors = new float[12], clouds = new float[22];
 
 	/** The vertex shader of every effect: SpriteBatch's own. */
 	public static String vertex()
@@ -332,6 +406,8 @@ public class GdxLayerEffects implements LayerEffects, Disposable
 				return SWELL;
 			case MIRROR:
 				return MIRROR;
+			case WISPS:
+				return WISPS;
 			case WAVE:
 			default:
 				return WAVE;
@@ -406,6 +482,18 @@ public class GdxLayerEffects implements LayerEffects, Disposable
 			program.setUniformf(mirrorAt[index], mirrors[4], mirrors[5]);
 			program.setUniformf(sky[index], mirrors[6], mirrors[7], mirrors[8]);
 			program.setUniformf(zenith[index], mirrors[9], mirrors[10], mirrors[11]);
+		}
+		if (drawn == Enum_ShaderEffect.WISPS)
+		{
+			cloudUniforms(layer, clouds);
+			program.setUniformf(cloud[index], clouds[0], clouds[1], clouds[2], clouds[3]);
+			program.setUniformf(shape[index], clouds[4], clouds[5]);
+			program.setUniformf(tone[index], clouds[6], clouds[7]);
+			program.setUniformf(lit[index], clouds[8], clouds[9], clouds[10]);
+			program.setUniformf(shade[index], clouds[11], clouds[12], clouds[13]);
+			program.setUniformf(light[index], clouds[14], clouds[15]);
+			program.setUniformf(churnA[index], clouds[16], clouds[17], clouds[18], clouds[19]);
+			program.setUniformf(churnB[index], clouds[20], clouds[21]);
 		}
 		return true;
 	}
@@ -640,6 +728,58 @@ public class GdxLayerEffects implements LayerEffects, Disposable
 		return out;
 	}
 
+	/** How far each of WISPS' three finer octaves slides per cell of churn, in its own cells: across, up (the clouds lab's). */
+	private static final float[] CHURN_SLIDE = { 1, -0.5f, -1.6f, -1.1f, 2.3f, -2.0f };
+	/** The up period of WISPS' noise, in an octave's cells: its hash takes y modulo 289. */
+	public static final int CLOUD_PERIOD_UP = 289;
+
+	/**
+	 * A WISPS layer's clouds (r558), the same in every engine, into {@code out[0..21]}: u_cloud, its coverage, softness,
+	 * cells across the layer (its drawn width over a cell's height times its stretch, rounded, at least 1: whole cells,
+	 * so the clouds run on across its tiles) and a cell's height (0.01 at least); u_shape, its base and flatness; u_tone,
+	 * its silver lining and opacity; u_lit and u_shade, its colours; u_light, its sun as drawn
+	 * ({@link ParallaxLayer#getCloudSunDrawnX}); u_churnA and u_churnB, the three finer octaves' offsets: the reader's
+	 * clock times the churn times {@link #CHURN_SLIDE}, each wrapped, in double, at its octave's period (k times the
+	 * cells across, k = 2, 4, 8; {@link #CLOUD_PERIOD_UP} up), so the churn never jumps.
+	 */
+	public static float[] cloudUniforms(ParallaxLayer layer, float[] out)
+	{
+		float height = Math.max(0.01f, layer.getCloudCellHeight());
+		float width = layer.getWidth() * layer.getPackedWidthRatio();
+		float cells = Math.max(1, (float) Math.floor(width / (height * Math.max(0.01f, layer.getCloudStretch())) + 0.5f));
+		out[0] = layer.getCloudCoverage();
+		out[1] = layer.getCloudSoftness();
+		out[2] = cells;
+		out[3] = height;
+		out[4] = Math.min(0.99f, layer.getCloudBase());
+		out[5] = layer.getCloudFlatness();
+		out[6] = layer.getCloudLining();
+		out[7] = layer.getCloudOpacity();
+		Color lit = layer.getCloudLit(), shade = layer.getCloudShade();
+		out[8] = lit.r;
+		out[9] = lit.g;
+		out[10] = lit.b;
+		out[11] = shade.r;
+		out[12] = shade.g;
+		out[13] = shade.b;
+		out[14] = layer.getCloudSunDrawnX();
+		out[15] = layer.getCloudSunDrawnY();
+		double churned = layer.getEffectTime() * layer.getCloudChurn();
+		for (int k = 0; k < 3; k++)
+		{
+			out[16 + 2 * k] = wrapped(churned * CHURN_SLIDE[2 * k], (2 << k) * (double) cells);
+			out[17 + 2 * k] = wrapped(churned * CHURN_SLIDE[2 * k + 1], CLOUD_PERIOD_UP);
+		}
+		return out;
+	}
+
+	/** {@code value} modulo {@code period}, in 0 to period. */
+	private static float wrapped(double value, double period)
+	{
+		double r = value % period;
+		return (float) (r < 0 ? r + period : r);
+	}
+
 	/**
 	 * {@link #uniforms(ParallaxLayer, float, float[])}'s {@code out[0..5]} for the layer's animated patch
 	 * ({@link LayerEffects#beginPatch}): its current frame's u, v, u2, v2, and its width and height as drawn. The rest are
@@ -690,6 +830,14 @@ public class GdxLayerEffects implements LayerEffects, Disposable
 		mirrorAt[index] = program.fetchUniformLocation("u_mirrorAt", false);
 		sky[index] = program.fetchUniformLocation("u_sky", false);
 		zenith[index] = program.fetchUniformLocation("u_zenith", false);
+		cloud[index] = program.fetchUniformLocation("u_cloud", false);
+		shape[index] = program.fetchUniformLocation("u_shape", false);
+		tone[index] = program.fetchUniformLocation("u_tone", false);
+		lit[index] = program.fetchUniformLocation("u_lit", false);
+		shade[index] = program.fetchUniformLocation("u_shade", false);
+		light[index] = program.fetchUniformLocation("u_light", false);
+		churnA[index] = program.fetchUniformLocation("u_churnA", false);
+		churnB[index] = program.fetchUniformLocation("u_churnB", false);
 		programs[index] = program;
 		return program;
 	}

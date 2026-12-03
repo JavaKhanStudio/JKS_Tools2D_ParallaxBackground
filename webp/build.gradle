@@ -62,6 +62,8 @@ tasks.register('checkClasspath') {
     def out = layout.buildDirectory.file('check.classpath')
     def files = sourceSets.check.runtimeClasspath
     dependsOn sourceSets.check.runtimeClasspath
+    // Its paths are its input, or it stays up to date across a version bump naming the old jars (r558, :jme's too).
+    inputs.property('paths', providers.provider { files.files.collect { it.path } })
     outputs.file(out)
     doLast { out.get().asFile.text = files.files.join(File.pathSeparator) }
 }

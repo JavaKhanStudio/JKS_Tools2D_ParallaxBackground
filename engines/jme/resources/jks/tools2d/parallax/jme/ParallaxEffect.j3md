@@ -16,6 +16,8 @@ MaterialDef ParallaxEffect {
         Boolean Swell
         // MIRROR (r455): SWELL, the water a mirror of the page's sky.
         Boolean Mirror
+        // WISPS (r558): clouds made in the shader.
+        Boolean Wisps
         // No effect: a layer drawn through the depth fog, a dissolve's mask or a grade only.
         Boolean Plain
         // The depth fog at the layer, 0 to 1: the color mixed toward FogColor.
@@ -46,6 +48,16 @@ MaterialDef ParallaxEffect {
         Vector2 MirrorAt : 1.0 1.0
         Vector3 Sky : 1.0 1.0 1.0
         Vector3 Zenith : 1.0 1.0 1.0
+        // WISPS (GdxLayerEffects.cloudUniforms): coverage, softness, cells across, a cell's height; base, flatness; silver
+        // lining, opacity; the lit and shaded colours; the sun in the view; the finer octaves' churn offsets.
+        Vector4 Cloud : 0.5 0.3 1.0 1.0
+        Vector2 Shape : 0.45 0.6
+        Vector2 Tone : 0.2 0.75
+        Vector3 Lit : 1.0 1.0 1.0
+        Vector3 Shade : 0.5 0.5 0.5
+        Vector2 Light : 0.5 0.8
+        Vector4 ChurnA : 0.0 0.0 0.0 0.0
+        Vector2 ChurnB : 0.0 0.0
     }
 
     Technique {
@@ -60,6 +72,7 @@ MaterialDef ParallaxEffect {
             FOG : Fog
             SWELL : Swell
             MIRROR : Mirror
+            WISPS : Wisps
             PLAIN : Plain
         }
     }

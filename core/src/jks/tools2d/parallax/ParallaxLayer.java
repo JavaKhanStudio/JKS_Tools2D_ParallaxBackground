@@ -145,6 +145,16 @@ public class ParallaxLayer
 	 * reader says otherwise ({@link #setDetailDrawn}).
 	 */
 	private boolean effectDrawn = true, glintDrawn = true, mirrorDrawn = true;
+	/** A page's layer's defaults, for the WISPS numbers of a layer built without one. */
+	private static final Parallax_Model DEFAULTS = new Parallax_Model();
+	/** A WISPS layer's clouds (r558): {@link Parallax_Model}'s cloud* numbers. */
+	private float cloudCoverage = DEFAULTS.cloudCoverage, cloudCellHeight = DEFAULTS.cloudCellHeight, cloudStretch = DEFAULTS.cloudStretch,
+			cloudSoftness = DEFAULTS.cloudSoftness, cloudBase = DEFAULTS.cloudBase, cloudFlatness = DEFAULTS.cloudFlatness, cloudLining = DEFAULTS.cloudLining,
+			cloudOpacity = DEFAULTS.cloudOpacity, cloudChurn = DEFAULTS.cloudChurn;
+	/** Its lit and shaded colours. Replaced, never changed: a copy shares them. */
+	private Color cloudLit = DEFAULTS.cloudLit, cloudShade = DEFAULTS.cloudShade;
+	/** Where its sun or moon stands in the view, the page's; and where it is drawn, the game's if it set one ({@link #setCloudSunDrawn}). */
+	private float cloudSunX = DEFAULTS.cloudSunX, cloudSunY = DEFAULTS.cloudSunY, cloudSunDrawnX = DEFAULTS.cloudSunX, cloudSunDrawnY = DEFAULTS.cloudSunY;
 	/**
 	 * What {@link #draw} and {@link #drawMirror} draw of a tile: {@link #DRAW_ALL}, or the reader's two passes over a
 	 * SHADER layer with a patch, {@link #DRAW_IMAGE} then {@link #DRAW_PATCH} (r397, {@link LayerEffects#beginPatch}).
@@ -366,6 +376,10 @@ public class ParallaxLayer
 		glintStrength = model.glintStrength;
 		mirrorHorizon = model.mirrorHorizon;
 		mirrorDepth = model.mirrorDepth;
+		setClouds(model.cloudCoverage, model.cloudCellHeight, model.cloudStretch, model.cloudSoftness, model.cloudBase, model.cloudFlatness,
+				model.cloudLining, model.cloudOpacity, model.cloudChurn);
+		setCloudColors(model.cloudLit, model.cloudShade);
+		setCloudSun(model.cloudSunX, model.cloudSunY);
 	}
 
 	public void resetPosition()
@@ -564,6 +578,22 @@ public class ParallaxLayer
 		// Replaced, never changed: shared.
 		copy.mirrorSky = mirrorSky;
 		copy.mirrorZenith = mirrorZenith;
+		copy.cloudCoverage = cloudCoverage;
+		copy.cloudCellHeight = cloudCellHeight;
+		copy.cloudStretch = cloudStretch;
+		copy.cloudSoftness = cloudSoftness;
+		copy.cloudBase = cloudBase;
+		copy.cloudFlatness = cloudFlatness;
+		copy.cloudLining = cloudLining;
+		copy.cloudOpacity = cloudOpacity;
+		copy.cloudChurn = cloudChurn;
+		// Replaced, never changed: shared.
+		copy.cloudLit = cloudLit;
+		copy.cloudShade = cloudShade;
+		copy.cloudSunX = cloudSunX;
+		copy.cloudSunY = cloudSunY;
+		copy.cloudSunDrawnX = cloudSunDrawnX;
+		copy.cloudSunDrawnY = cloudSunDrawnY;
 		copy.effectDrawn = effectDrawn;
 		copy.glintDrawn = glintDrawn;
 		copy.mirrorDrawn = mirrorDrawn;
@@ -1463,6 +1493,97 @@ public class ParallaxLayer
 		mirrorSky = new Color(horizon);
 		mirrorZenith = new Color(zenith);
 	}
+
+	/**
+	 * A WISPS layer's shape (r558, {@link Parallax_Model}'s cloud*): coverage, a cell's height (world units), how many
+	 * times longer than tall, softness, base, flatness, silver lining, opacity, churn (cells a second).
+	 */
+	public void setClouds(float coverage, float cellHeight, float stretch, float softness, float base, float flatness, float lining, float opacity,
+			float churn)
+	{
+		cloudCoverage = coverage;
+		cloudCellHeight = cellHeight;
+		cloudStretch = stretch;
+		cloudSoftness = softness;
+		cloudBase = base;
+		cloudFlatness = flatness;
+		cloudLining = lining;
+		cloudOpacity = opacity;
+		cloudChurn = churn;
+	}
+
+	/** How many times longer than tall a WISPS cell is ({@link Parallax_Model#cloudStretch}). */
+	public void setCloudStretch(float stretch)
+	{cloudStretch = stretch;}
+
+	public float getCloudCoverage()
+	{return cloudCoverage;}
+
+	public float getCloudCellHeight()
+	{return cloudCellHeight;}
+
+	public float getCloudStretch()
+	{return cloudStretch;}
+
+	public float getCloudSoftness()
+	{return cloudSoftness;}
+
+	public float getCloudBase()
+	{return cloudBase;}
+
+	public float getCloudFlatness()
+	{return cloudFlatness;}
+
+	public float getCloudLining()
+	{return cloudLining;}
+
+	public float getCloudOpacity()
+	{return cloudOpacity;}
+
+	public float getCloudChurn()
+	{return cloudChurn;}
+
+	/** A WISPS layer's lit and shaded colours, copied. Never change what the getters give: replace it. */
+	public void setCloudColors(Color lit, Color shade)
+	{
+		cloudLit = new Color(lit);
+		cloudShade = new Color(shade);
+	}
+
+	public Color getCloudLit()
+	{return cloudLit;}
+
+	public Color getCloudShade()
+	{return cloudShade;}
+
+	/** Where a WISPS layer's page puts its sun or moon, fractions of the view from its bottom-left (what is stored). */
+	public void setCloudSun(float x, float y)
+	{
+		cloudSunX = cloudSunDrawnX = x;
+		cloudSunY = cloudSunDrawnY = y;
+	}
+
+	public float getCloudSunX()
+	{return cloudSunX;}
+
+	public float getCloudSunY()
+	{return cloudSunY;}
+
+	/**
+	 * Where its sun or moon is drawn, set by the reader before each draw: the game's ({@code game}: x and y,
+	 * {@link ParallaxPageReader#setCloudSun}), or the page's.
+	 */
+	public void setCloudSunDrawn(boolean game, float x, float y)
+	{
+		cloudSunDrawnX = game ? x : cloudSunX;
+		cloudSunDrawnY = game ? y : cloudSunY;
+	}
+
+	public float getCloudSunDrawnX()
+	{return cloudSunDrawnX;}
+
+	public float getCloudSunDrawnY()
+	{return cloudSunDrawnY;}
 
 	/** The frame {@link #setAnimTime} chose. */
 	public int getAnimFrame()

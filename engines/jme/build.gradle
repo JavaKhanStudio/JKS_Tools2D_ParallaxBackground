@@ -61,6 +61,9 @@ tasks.register('shotsClasspath') {
     def out = layout.buildDirectory.file('shots.classpath')
     def files = sourceSets.shots.runtimeClasspath
     dependsOn sourceSets.shots.runtimeClasspath
+    // The classpath's paths are its input: with outputs alone it stayed up to date across a version bump and named
+    // the old core jar (2.5.0 after 2.6.0 began, found on r558).
+    inputs.property('paths', providers.provider { files.files.collect { it.path } })
     outputs.file(out)
     doLast { out.get().asFile.text = files.files.join(File.pathSeparator) }
 }

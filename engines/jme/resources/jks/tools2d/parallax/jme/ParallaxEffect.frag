@@ -23,6 +23,14 @@ uniform vec4 m_MirrorNumbers;
 uniform vec2 m_MirrorAt;
 uniform vec3 m_Sky;
 uniform vec3 m_Zenith;
+uniform vec4 m_Cloud;
+uniform vec2 m_Shape;
+uniform vec2 m_Tone;
+uniform vec3 m_Lit;
+uniform vec3 m_Shade;
+uniform vec2 m_Light;
+uniform vec4 m_ChurnA;
+uniform vec2 m_ChurnB;
 
 varying vec2 texCoord;
 varying vec4 vertColor;
@@ -125,6 +133,38 @@ vec3 mirrorOf(float sky)
     return mirrored * (1.0 - 0.5 * m_MirrorNumbers.z * smoothstep(0.9, 1.4, sky));
 }
 
+#ifdef WISPS
+// WISPS' hash (r558): a permutation polynomial on whole numbers, exact in a float's 24 bits; value noise over whole cells
+// across (period), 289 up.
+float permute(float x)
+{
+    return mod((34.0 * x + 1.0) * x, 289.0);
+}
+
+float hash(float x, float y)
+{
+    return permute(permute(permute(mod(x, 289.0)) + mod(y, 289.0))) / 289.0;
+}
+
+float noise(vec2 p, float period)
+{
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float x0 = mod(i.x, period);
+    float x1 = mod(i.x + 1.0, period);
+    return mix(mix(hash(x0, i.y), hash(x1, i.y), f.x), mix(hash(x0, i.y + 1.0), hash(x1, i.y + 1.0), f.x), f.y);
+}
+
+float field(vec2 p)
+{
+    float n = 0.5 * noise(p, m_Cloud.z);
+    n += 0.25 * noise(2.0 * p + m_ChurnA.xy, 2.0 * m_Cloud.z);
+    n += 0.125 * noise(4.0 * p + m_ChurnA.zw, 4.0 * m_Cloud.z);
+    return n;
+}
+#endif
+
 void main()
 {
 #if defined(PLAIN)
@@ -181,6 +221,29 @@ void main()
     bend = mix(bend, vec3(dot(mirrored, GREY) / max(dot(still, GREY), 0.05)), m_MirrorNumbers.w);
     color.rgb = mix(color.rgb, min(color.rgb * bend, 1.0), m_MirrorNumbers.x);
     gl_FragColor = hazed(glinted(color, image, uv));
+#elif defined(WISPS)
+    // WISPS (r558): streaks of value noise, four octaves, the finer three slid by the churn (m_ChurnA, m_ChurnB); a
+    // threshold the coverage sets less a height cost; lit by how the noise falls toward the sun or moon (m_Light).
+    vec2 l = local();
+    float up = l.y / m_Size.y;
+    vec2 cell = vec2(m_Size.x / m_Cloud.z, m_Cloud.w);
+    vec2 p = l / cell;
+    float n = field(p);
+    float fine = 0.0625 * noise(8.0 * p + m_ChurnB, 8.0 * m_Cloud.z);
+    float cost = up < m_Shape.x ? (m_Shape.x - up) * m_Shape.y : (up - m_Shape.x) / (1.0 - m_Shape.x) * 0.16;
+    cost += 0.5 * (1.0 - smoothstep(0.0, 0.12, up) * smoothstep(0.0, 0.1, 1.0 - up));
+    float d = (n + fine) / 0.9375 - mix(0.72, 0.28, m_Cloud.x) - cost;
+    float alpha = smoothstep(0.0, max(m_Cloud.y, 0.004), d);
+    vec2 toSun = (m_Light - viewPos) * vec2(m_Across.x / m_Up.x, 1.0);
+    vec2 s = toSun / max(length(toSun), 0.0001);
+    float toward = field(p + 0.4 * s * cell.y / cell);
+    float lit = clamp(0.5 + 4.5 * (n - toward) + 0.45 * (up - m_Shape.x) - 0.6 * d, 0.0, 1.0);
+    vec3 color = mix(m_Shade, m_Lit, lit);
+    float thin = 1.0 - smoothstep(0.0, 3.0 * m_Cloud.y + 0.06, d);
+    float near = 1.0 - smoothstep(0.0, 0.55, length(toSun));
+    color = mix(color, min(vec3(1.0), 1.15 * m_Lit), m_Tone.x * thin * near);
+    vec4 image = texture2D(m_ColorMap, texCoord);
+    gl_FragColor = hazed(glinted(vertColor * vec4(color, alpha * m_Tone.y), image, texCoord));
 #else
     // WAVE: each row shifted sideways by amplitude * sin(2 pi (y - phase) / wavelength), kept inside the region; y is
     // along().y, running on up across the tiles (r273).

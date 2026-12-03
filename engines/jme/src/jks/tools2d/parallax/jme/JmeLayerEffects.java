@@ -52,6 +52,14 @@ public class JmeLayerEffects implements LayerEffects
 		final Vector2f mirrorAt = new Vector2f();
 		final Vector3f sky = new Vector3f();
 		final Vector3f zenith = new Vector3f();
+		final Vector4f cloud = new Vector4f();
+		final Vector2f shape = new Vector2f();
+		final Vector2f tone = new Vector2f();
+		final Vector3f lit = new Vector3f();
+		final Vector3f shade = new Vector3f();
+		final Vector2f light = new Vector2f();
+		final Vector4f churnA = new Vector4f();
+		final Vector2f churnB = new Vector2f();
 		float haze;
 		/**
 		 * The layer's animated patch's material (r397), made when first drawn: the same vectors but its frame's region
@@ -71,7 +79,7 @@ public class JmeLayerEffects implements LayerEffects
 	private final AssetManager assets;
 	/** By layer, dropped with it: a page's layers go when the game stops showing it. */
 	private final Map<ParallaxLayer, Shaded> shaded = new WeakHashMap<>();
-	private final float[] numbers = new float[15], glints = new float[14], mirrors = new float[12];
+	private final float[] numbers = new float[15], glints = new float[14], mirrors = new float[12], clouds = new float[22];
 	/** The view's size in world units, which FOG's noise is laid across, and where the layers' y 0 is ({@link #setView}). */
 	private float viewWidth, viewHeight, viewLeft, viewFloor;
 	/** SWELL's Wrap: 1 on an axis the page repeats on, 0 on one it does not ({@link #setRepeat}); unset, across only. */
@@ -108,6 +116,7 @@ public class JmeLayerEffects implements LayerEffects
 			material.setBoolean("Fog", kind == Enum_ShaderEffect.FOG);
 			material.setBoolean("Swell", kind == Enum_ShaderEffect.SWELL);
 			material.setBoolean("Mirror", kind == Enum_ShaderEffect.MIRROR);
+			material.setBoolean("Wisps", kind == Enum_ShaderEffect.WISPS);
 			material.setBoolean("Plain", kind == null);
 			JmeBatch.renderAsRuns(material);
 			s = new Shaded(material, kind);
@@ -157,6 +166,19 @@ public class JmeLayerEffects implements LayerEffects
 			s.material.setVector3("Sky", s.sky);
 			s.material.setVector3("Zenith", s.zenith);
 		}
+		if (kind == Enum_ShaderEffect.WISPS)
+		{
+			GdxLayerEffects.cloudUniforms(layer, clouds);
+			s.cloud.set(clouds[0], clouds[1], clouds[2], clouds[3]);
+			s.shape.set(clouds[4], clouds[5]);
+			s.tone.set(clouds[6], clouds[7]);
+			s.lit.set(clouds[8], clouds[9], clouds[10]);
+			s.shade.set(clouds[11], clouds[12], clouds[13]);
+			s.light.set(clouds[14], clouds[15]);
+			s.churnA.set(clouds[16], clouds[17], clouds[18], clouds[19]);
+			s.churnB.set(clouds[20], clouds[21]);
+			setClouds(s.material, s);
+		}
 		((JmeBatch) batch).setEffect(s.material);
 		return true;
 	}
@@ -173,6 +195,7 @@ public class JmeLayerEffects implements LayerEffects
 			s.patch.setBoolean("Fog", s.kind == Enum_ShaderEffect.FOG);
 			s.patch.setBoolean("Swell", s.kind == Enum_ShaderEffect.SWELL);
 			s.patch.setBoolean("Mirror", s.kind == Enum_ShaderEffect.MIRROR);
+			s.patch.setBoolean("Wisps", s.kind == Enum_ShaderEffect.WISPS);
 			s.patch.setBoolean("Plain", s.kind == null);
 			JmeBatch.renderAsRuns(s.patch);
 		}
@@ -201,8 +224,23 @@ public class JmeLayerEffects implements LayerEffects
 			s.patch.setVector3("Sky", s.sky);
 			s.patch.setVector3("Zenith", s.zenith);
 		}
+		if (s.kind == Enum_ShaderEffect.WISPS)
+			setClouds(s.patch, s);
 		((JmeBatch) batch).setEffect(s.patch);
 		return true;
+	}
+
+	/** WISPS' parameters (r558, GdxLayerEffects.cloudUniforms) on {@code material}, from {@code s}. */
+	private static void setClouds(Material material, Shaded s)
+	{
+		material.setVector4("Cloud", s.cloud);
+		material.setVector2("Shape", s.shape);
+		material.setVector2("Tone", s.tone);
+		material.setVector3("Lit", s.lit);
+		material.setVector3("Shade", s.shade);
+		material.setVector2("Light", s.light);
+		material.setVector4("ChurnA", s.churnA);
+		material.setVector2("ChurnB", s.churnB);
 	}
 
 	@Override

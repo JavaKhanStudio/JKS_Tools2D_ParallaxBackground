@@ -40,6 +40,12 @@ func _ready() -> void:
 		bg.tint_to(Color.WHITE, 0)
 		bg.dolly = scene.get("dolly", false)
 		_set_details(bg, scene)
+		# Where the game puts the WISPS layers' sun (Round.java's "cloudSun", r558); without it, each page's own.
+		var sun: Array = scene.get("cloudSun", [])
+		if sun.is_empty():
+			bg.clear_cloud_sun()
+		else:
+			bg.set_cloud_sun(sun[0], sun[1])
 		var zoom: Array = scene.get("zoom", [1.0, 1.0])
 		bg.speed_constant_x = SPEED
 		bg.speed_constant_y = scene.get("speedY", 0.0)

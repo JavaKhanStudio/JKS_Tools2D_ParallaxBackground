@@ -210,6 +210,30 @@ tint 0, the shipped sun; jME never told MIRROR, its sky white). The animation la
 the shipped program since (`tools/r455-mirror/lab-mutate.sh`); its MIRROR as tuned and by the water's colour without
 GLINT stay the lab's GLSL, as a record.
 
+Wisps, r558 (format 19, Simon on r556: WISPS "the only one worth a damn so far [...] for more realistic scenes", at the
+clouds lab's numbers): `WISPS` appended to `Enum_ShaderEffect`, the lab's `CloudsLab.WISPS_FRAGMENT` written four times
+(`GdxLayerEffects.WISPS`, `plax_effects.gd` `_WISPS`, `ParallaxEffect.frag` under a Wisps define, `plax.js`
+`EFFECT_FRAGMENTS.WISPS`), ending in `glinted()` and `hazed()` as every effect. Streaks of value noise over whole cells
+across the layer (its drawn width over a cell's height times its stretch, rounded once in
+`GdxLayerEffects.cloudUniforms`, never in a shader), four octaves, a threshold the coverage sets less a height cost,
+lit by how the noise falls toward the sun (a second, three-octave read), between the layer's two colours. The layer's
+image is read by `glinted()` alone: that read keeps `u_texture` alive, which SpriteBatch sets by name. Its hash is a
+permutation polynomial exact in 24-bit floats: under GL ES without high-precision fragments the libGDX shader stops
+on an `#error`, and the layer is drawn plain (a sine hash is no way out: float32 and float64 drew other clouds, r556).
+The churn: the lab slid its three finer octaves by a clock wrapped at 100, not whole cells, so they jumped at the wrap;
+`cloudUniforms` hands each octave its offset instead, the reader's clock times the churn times its slide, wrapped in
+double at its own period (k times the cells across, 289 up: the hash's own period), so it never jumps. The sun is
+stored per layer (`cloudSunX`, `cloudSunY`, view fractions) and a game moves it with `ParallaxPageReader.setCloudSun`,
+never stored, set on each layer before its draw (`ParallaxLayer.setCloudSunDrawn`; Godot's `l.cloud_sun`, three.js's
+`l.cloudSun`). Round `engines/rounds/clouds` (c01 day, c02 night flipped and tiled inside the view, c03 dusk, c04 the
+game's sun, all at the lab's numbers; c05 a check, sharp, fast and fully lined, its sun in the cloud band), gated on
+`pixelsOff`: the clouds are a small part of a still, so a wrong light, colour, churn or lining moves the mean by under
+2/255 but 0.5% to 3.5% of a still by over 32 (`tools/r558-wisps/strength.sh`); `tools/r558-wisps/mutate.sh` fails
+twelve wrong Godot, jME and three.js copies (the finest octave's churn and the sun's aspect only through c05). The
+clouds lab's WISPS panels draw through the shipped effect since, within 1/255 of its GLSL
+(`tools/r558-wisps/lab-mutate.sh`). Not yet: the rings (a WISPS band round
+a 3D sky), and dropping the sunward read at a lower detail level.
+
 Detail levels, r464 (Simon on r462: "so someone using the parallax can hook up different quality level"; on r464: every
 layer, the game free to set each one's, its glint at `MEDIUM` in SWELL's sun): a game's `Enum_Detail` (`OFF`, `MEDIUM`,
 `HIGH`), set on the reader at run time and never stored, and per layer name a `LayerDetail`, the levels from which the

@@ -46,6 +46,8 @@ import jks.tools2d.parallax.TransfertStyle;
  * ({@code ParallaxPageReader.setDetail}, r464), {@code "detailDefault": {"mirror": "MEDIUM"}} every layer from those
  * levels ({@code setLayerDefaultDetail}, keys shown, effect, glint and mirror) and {@code "layerDetail": {"mist":
  * {"shown": "MEDIUM"}}} the layers of that name ({@code setLayerDetail}; engines/rounds/shaders, engines/rounds/glint).
+ * {@code "cloudSun": [0.8, 0.2]} puts the sun lighting the WISPS layers there, fractions of the view
+ * ({@code ParallaxPageReader.setCloudSun}, r558, engines/rounds/clouds); without it, each page's own.
  */
 public final class Round
 {
@@ -75,6 +77,8 @@ public final class Round
 		public Enum_Detail detail = Enum_Detail.HIGH;
 		public LayerDetail detailDefault = LayerDetail.DEFAULT;
 		public final Map<String, LayerDetail> layerDetails = new LinkedHashMap<>();
+		/** Where the game puts the WISPS layers' sun, x and y in the view; null: each page's own (r558). */
+		public float[] cloudSun;
 
 		/** The scene's zoom {@code at} seconds in: straight from its first at 0 s to its second at 12 s. */
 		public float zoomAt(float at)
@@ -129,6 +133,9 @@ public final class Round
 			if (layerDetails != null)
 				for (JsonValue d = layerDetails.child; d != null; d = d.next)
 					scene.layerDetails.put(d.name, layerDetail(d));
+			JsonValue sun = s.get("cloudSun");
+			if (sun != null)
+				scene.cloudSun = new float[] { sun.getFloat(0), sun.getFloat(1) };
 			JsonValue film = s.get("film");
 			if (film != null)
 			{

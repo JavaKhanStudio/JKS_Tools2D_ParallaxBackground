@@ -32,6 +32,8 @@ final class ShaderCases extends ReaderFixtures
 				new BrowserCase("reader: fogPhaseWrapsAtItsPeriod", () -> new ShaderCases().fogPhaseWrapsAtItsPeriod()),
 				new BrowserCase("reader: swellRepeatsOverFogsPeriods", () -> new ShaderCases().swellRepeatsOverFogsPeriods()),
 				new BrowserCase("reader: mirrorIsASwellThatMirrorsItsPagesSky", () -> new ShaderCases().mirrorIsASwellThatMirrorsItsPagesSky()),
+				new BrowserCase("reader: wispsTileAndChurnWithoutAJump", () -> new ShaderCases().wispsTileAndChurnWithoutAJump()),
+				new BrowserCase("reader: theGameMovesTheCloudsSun", () -> new ShaderCases().theGameMovesTheCloudsSun()),
 				new BrowserCase("reader: fogNoiseRunsOnAcrossTheTiles", () -> new ShaderCases().fogNoiseRunsOnAcrossTheTiles()),
 				new BrowserCase("reader: fogNoiseRunsOnUpTheTiles", () -> new ShaderCases().fogNoiseRunsOnUpTheTiles()),
 				new BrowserCase("reader: bothPagesOfACrossFadeShadeOnOneClock", () -> new ShaderCases().bothPagesOfACrossFadeShadeOnOneClock()),
@@ -145,6 +147,60 @@ final class ShaderCases extends ReaderFixtures
 		equal(3, numbers[8], 0, "phase");
 		isTrue(GdxLayerEffects.fragment(Enum_ShaderEffect.SWELL) != GdxLayerEffects.fragment(Enum_ShaderEffect.FOG)
 				&& GdxLayerEffects.fragment(Enum_ShaderEffect.SWELL) != GdxLayerEffects.fragment(Enum_ShaderEffect.WAVE), "a shader of its own");
+	}
+
+	/**
+	 * r558: WISPS' numbers, the same in every engine: whole cells across the layer (its drawn width over a cell's height
+	 * times its stretch, rounded); each finer octave's churn offset wrapped at its period (k times the cells across, 289
+	 * up), so the clock running on never makes it jump.
+	 */
+	void wispsTileAndChurnWithoutAJump()
+	{
+		ParallaxLayer sky = ParallaxLayer.shader(region(1024, 384), 40, 1.6f, Enum_ShaderEffect.WISPS, 0, 1, 0);
+		isTrue(GdxLayerEffects.fragment(Enum_ShaderEffect.WISPS) != GdxLayerEffects.fragment(Enum_ShaderEffect.FOG), "a shader of its own");
+		sky.setClouds(0.52f, 2.2f, 6, 0.3f, 0.45f, 0.6f, 0.2f, 0.75f, 0.04f);
+		float width = sky.getWidth() * sky.getPackedWidthRatio();
+		float[] c = GdxLayerEffects.cloudUniforms(sky, new float[22]);
+		equal((float) Math.floor(width / 13.2f + 0.5f), c[2], 0, "whole cells across");
+		isTrue(c[2] >= 1, "at least one");
+		equal(2.2f, c[3], 0, "a cell's height");
+		equal(0.75f, c[7], 0, "the opacity");
+		equal(0.86f, c[13], 0, "the shaded colour's blue, the default day's");
+		equal(0, c[16], 0, "no churn at the clock's start");
+		// A clock at 25 s churns one cell: octave 2 slides 1 across and -0.5 up, wrapped up into 288.5.
+		sky.setAnimTime(25);
+		GdxLayerEffects.cloudUniforms(sky, c);
+		equal(1, c[16], 1e-4f, "octave 2, a cell across");
+		equal(288.5f, c[17], 1e-3f, "and half one down, wrapped at 289");
+		// Over a whole period of octave 2's across slide the offset comes back: the clock runs on without a jump.
+		float before = c[16];
+		sky.setAnimTime(25 + 2 * c[2] / 0.04);
+		equal(before, GdxLayerEffects.cloudUniforms(sky, c)[16], 1e-3f, "one octave-2 period later, the same offset");
+		for (int k = 16; k < 22; k++)
+			isTrue(c[k] >= 0 && c[k] < (k % 2 == 1 ? 289 : (2 << ((k - 16) / 2)) * c[2]), "offset " + k + " within its period");
+		sky.setCloudStretch(1000);
+		equal(1, GdxLayerEffects.cloudUniforms(sky, c)[2], 0, "a cell wider than the layer is one cell");
+	}
+
+	/** r558: a WISPS layer's sun is its page's until the game sets one on the reader, never stored; clearing it gives the page's back. */
+	void theGameMovesTheCloudsSun()
+	{
+		ParallaxPageReader reader = reader(true, false);
+		reader.setLayerEffects(new RecordingEffects());
+		ParallaxLayer sky = ParallaxLayer.shader(region(1024, 384), 40, 1, Enum_ShaderEffect.WISPS, 0, 1, 0);
+		sky.setCloudSun(0.3f, 0.9f);
+		reader.addLayers(list(sky));
+		reader.draw(camera, batch);
+		equal(0.3f, sky.getCloudSunDrawnX(), 0, "the page's sun");
+		reader.setCloudSun(0.8f, 0.2f);
+		reader.draw(camera, batch);
+		equal(0.8f, sky.getCloudSunDrawnX(), 0, "the game's");
+		equal(0.2f, sky.getCloudSunDrawnY(), 0, "the game's, up");
+		equal(0.3f, sky.getCloudSunX(), 0, "the page's kept");
+		equal(0.2f, GdxLayerEffects.cloudUniforms(sky, new float[22])[15], 0, "what the shader is given");
+		reader.clearCloudSun();
+		reader.draw(camera, batch);
+		equal(0.9f, sky.getCloudSunDrawnY(), 0, "the page's back");
 	}
 
 	/**

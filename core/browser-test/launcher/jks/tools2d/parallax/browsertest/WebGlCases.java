@@ -64,6 +64,9 @@ final class WebGlCases
 						: effect == Enum_ShaderEffect.SWELL ? new String[] { "u_region", "u_size", "u_effect", "u_across", "u_up" }
 						// MIRROR: SWELL's, and the sky it mirrors from its horizon down (r455).
 						: effect == Enum_ShaderEffect.MIRROR ? new String[] { "u_region", "u_size", "u_effect", "u_across", "u_up", "u_mirror", "u_mirrorAt", "u_sky", "u_zenith" }
+						// WISPS: its clouds, no u_effect; its image read by glinted() alone, which keeps u_texture (r558).
+						: effect == Enum_ShaderEffect.WISPS ? new String[] { "u_texture", "u_region", "u_size", "u_across", "u_up", "u_cloud", "u_shape", "u_tone",
+								"u_lit", "u_shade", "u_light", "u_churnA", "u_churnB" }
 						: new String[] { "u_region", "u_size", "u_effect" })
 					if (program.fetchUniformLocation(uniform, false) < 0)
 						failed.add(effect + " has no " + uniform);

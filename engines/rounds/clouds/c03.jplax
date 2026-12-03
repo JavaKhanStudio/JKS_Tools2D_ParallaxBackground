@@ -1,0 +1,82 @@
+{
+ "topHalf_top": {
+  "r": 0.27,
+  "g": 0.33,
+  "b": 0.64,
+  "a": 1.0
+ },
+ "topHalf_bottom": {
+  "r": 0.99,
+  "g": 0.74,
+  "b": 0.5,
+  "a": 1.0
+ },
+ "topHalfSize": 0.0,
+ "bottomHalf_top": {
+  "r": 0.99,
+  "g": 0.74,
+  "b": 0.5,
+  "a": 1.0
+ },
+ "bottomHalf_bottom": {
+  "r": 0.99,
+  "g": 0.74,
+  "b": 0.5,
+  "a": 1.0
+ },
+ "bottomHalfSize": 1.0,
+ "repeatOnX": true,
+ "repeatOnY": false,
+ "pageModel": {
+  "atlasName": "beach.atlas",
+  "outside": false,
+  "pageList": [
+   {
+    "regionName": "l0",
+    "regionPosition": 0,
+    "flipX": false,
+    "flipY": false,
+    "parallaxScalingSpeedX": 0.011,
+    "parallaxScalingSpeedY": 0.0,
+    "speedXAtRest": 54.3,
+    "sizeRatio": 1.6,
+    "decal_X_Ratio": 0.0,
+    "decal_Y_Ratio": 20.0,
+    "padX": 0.0,
+    "padXFactor": 0.0,
+    "padY": 0.0,
+    "padYFactor": 0.0,
+    "mirror": false,
+    "kind": "SHADER",
+    "name": "clouds",
+    "shaderEffect": "WISPS",
+    "shaderAmplitude": 0.0,
+    "shaderWavelength": 0.0,
+    "shaderSpeed": 0.0,
+    "cloudLit": {
+     "r": 1,
+     "g": 0.9,
+     "b": 0.68,
+     "a": 1.0
+    },
+    "cloudShade": {
+     "r": 0.56,
+     "g": 0.38,
+     "b": 0.56,
+     "a": 1.0
+    },
+    "cloudSunX": 0.8759,
+    "cloudSunY": 0.6625,
+    "cloudCoverage": 0.56,
+    "cloudCellHeight": 2.4,
+    "cloudStretch": 6,
+    "cloudSoftness": 0.3,
+    "cloudBase": 0.45,
+    "cloudFlatness": 0.6,
+    "cloudLining": 0.6,
+    "cloudOpacity": 0.8,
+    "cloudChurn": 0.04
+   }
+  ]
+ }
+}

@@ -4,7 +4,7 @@
 (r170 or later), as the libGDX library in [`core/`](../../core) draws it. It is one ES module, ported from core through
 the Godot reader (which copies core line for line): scrolling, tiling on X and Y with pads and mirrors, `flipX`/`flipY`,
 `useOriginalSize`, `SEQUENCE` layers (their cycles picked as core's `SequenceCycle` picks them, `setSequenceSeed` for a
-game's own seed), `SHADER` layers (`WAVE`, `FOG`, `SWELL`, `MIRROR` and their glint: core's shaders, in GLSL), the page's depth fog, the two
+game's own seed), `SHADER` layers (`WAVE`, `FOG`, `SWELL`, `MIRROR`, `WISPS` and their glint: core's shaders, in GLSL), the page's depth fog, the two
 gradients, zoom, resizing, cross-fades (`transfertInto`) with their styles (`PlaxTransfertStyle`: depth stagger,
 dissolve, through a colour, fog creep), tints (`tintTo`), `EMPTY` layers, drawn by the game's hook
 (`setLayerHook`), `PARTICLES` layers, drawing the page's libGDX effect (`.p`) as libGDX does, `FLOOR` layers (their rows

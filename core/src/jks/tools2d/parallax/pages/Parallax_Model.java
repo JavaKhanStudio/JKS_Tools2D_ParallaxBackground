@@ -3,6 +3,8 @@ package jks.tools2d.parallax.pages;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.badlogic.gdx.graphics.Color;
+
 /** Serialized description of one layer: which atlas region, and how it scrolls. */
 public class Parallax_Model
 {
@@ -154,6 +156,36 @@ public class Parallax_Model
 	 * water's depth as seen. Stored since format 18, {@link #DEFAULT_MIRROR_DEPTH} before.
 	 */
 	public float mirrorDepth = DEFAULT_MIRROR_DEPTH;
+
+	/**
+	 * A WISPS layer's clouds (r558), stored since format 19; older files read these defaults, the clouds lab's
+	 * Mediterranean day (CloudsLab.WISPS_STYLE). Coverage: how much of the layer is cloud, 0 to 1.
+	 */
+	public float cloudCoverage = 0.52f;
+	/** A cloud cell's height, world units: the streaks' size. */
+	public float cloudCellHeight = 2.2f;
+	/** How many times longer than tall a cell is: a whole number of cells is fitted across the layer. */
+	public float cloudStretch = 6;
+	/** The edge's softness: how far past the threshold a cloud takes to be whole, in the noise's units. */
+	public float cloudSoftness = 0.3f;
+	/** Where the clouds sit, a fraction of the layer's height from its bottom: they thin above it, and fast under it. */
+	public float cloudBase = 0.45f;
+	/** How flat their bellies are: what each fraction of the layer's height under the base costs. */
+	public float cloudFlatness = 0.6f;
+	/** The silver lining on thin edges near the sun or moon, 0 to 1. */
+	public float cloudLining = 0.2f;
+	/** How opaque a whole cloud is, 0 to 1. */
+	public float cloudOpacity = 0.75f;
+	/** How fast the shapes change as they drift: cells a second of the finer octaves' slide. */
+	public float cloudChurn = 0.04f;
+	/** The colour of a cloud's lit side, and of its shaded side: day or night are these two (the page's tint still multiplies them). */
+	public Color cloudLit = new Color(1, 1, 1, 1), cloudShade = new Color(0.5f, 0.64f, 0.86f, 1);
+	/**
+	 * Where the sun or moon lighting a WISPS layer stands, as fractions of the view's width and height from its
+	 * bottom-left (it may be outside, 0 to 1 is the view). A game may move it, never stored
+	 * (ParallaxPageReader.setCloudSun).
+	 */
+	public float cloudSunX = 0.31f, cloudSunY = 0.87f;
 
 	public boolean isFlipX()
 	{return flipX;}

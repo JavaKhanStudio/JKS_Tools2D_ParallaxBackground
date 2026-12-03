@@ -1,0 +1,50 @@
+{
+ "round": "clouds",
+ "about": "WISPS (r558, format 19): the cloud shader Simon kept on r556, streaks of value noise made in the shader, in the clouds lab's three settings at its numbers. Written by core/test-data/clouds/make_round.py. Read by shots/.../ParallaxShots, engines/godot/tests/shots.gd, engines/jme's JmeParallaxShots and engines/threejs/tests/shots.js. The clouds are a small part of a still: a wrong light, colour, churn or lining moves the mean by under 2 / 255, so pixelsOff gates it (0.5% to 3.5% of a still off by over 32; tools/r558-wisps/strength.sh). mutate.sh proves the round sees a wrong Godot, jME or three.js copy.",
+ "pixelsOff": 0.1,
+ "scenes": [
+  {
+   "id": "c01",
+   "page": "engines/rounds/clouds/c01.jplax",
+   "atlasDir": "core/test-data/anim",
+   "name": "wisps-day",
+   "about": "the Mediterranean day: white wisps over a blue sky, shaded blue on their far side from the sun, which stands left of the middle, high (the page's cloudSun)"
+  },
+  {
+   "id": "c02",
+   "page": "engines/rounds/clouds/c02.jplax",
+   "atlasDir": "core/test-data/anim",
+   "name": "wisps-night-flipped-tiled",
+   "about": "the cold forest night: moonlit wisps, dark blue shade, the moon high on the right, a strong silver lining near it; the layer flipped on X and 0.8 x the world wide, its tiles meeting inside the view with no seam (whole cells across)"
+  },
+  {
+   "id": "c03",
+   "page": "engines/rounds/clouds/c03.jplax",
+   "atlasDir": "core/test-data/anim",
+   "name": "wisps-dusk-low-sun",
+   "about": "the medieval fantasy dusk: warm lit sides and violet shade, the sun low on the right, its silver lining on the thin edges near it"
+  },
+  {
+   "id": "c04",
+   "page": "engines/rounds/clouds/c04.jplax",
+   "atlasDir": "core/test-data/anim",
+   "name": "wisps-day-games-sun",
+   "about": "c01's page with the game's sun low on the right (ParallaxPageReader.setCloudSun, never stored): the lit sides turn toward it",
+   "cloudSun": [
+    0.9,
+    0.3
+   ]
+  },
+  {
+   "id": "c05",
+   "page": "engines/rounds/clouds/c05.jplax",
+   "atlasDir": "core/test-data/anim",
+   "name": "wisps-sharp-fast-sun-inside",
+   "about": "no setting, a check: the night's colours with sharp edges (softness 0.08), a fast churn (0.5 cells a second) and a full silver lining, the game's sun inside the cloud band on the left: the finest octave's churn and the sun's place in the view (the view's aspect) move whole edges",
+   "cloudSun": [
+    0.3,
+    0.62
+   ]
+  }
+ ]
+}

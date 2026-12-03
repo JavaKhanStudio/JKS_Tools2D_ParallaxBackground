@@ -162,6 +162,19 @@ public final class Utils_Page_Json
 		layer.glintStrength = readFloat(json, "glintStrength", layer.glintStrength);
 		layer.mirrorHorizon = readFloat(json, "mirrorHorizon", layer.mirrorHorizon);
 		layer.mirrorDepth = readFloat(json, "mirrorDepth", layer.mirrorDepth);
+		layer.cloudCoverage = readFloat(json, "cloudCoverage", layer.cloudCoverage);
+		layer.cloudCellHeight = readFloat(json, "cloudCellHeight", layer.cloudCellHeight);
+		layer.cloudStretch = readFloat(json, "cloudStretch", layer.cloudStretch);
+		layer.cloudSoftness = readFloat(json, "cloudSoftness", layer.cloudSoftness);
+		layer.cloudBase = readFloat(json, "cloudBase", layer.cloudBase);
+		layer.cloudFlatness = readFloat(json, "cloudFlatness", layer.cloudFlatness);
+		layer.cloudLining = readFloat(json, "cloudLining", layer.cloudLining);
+		layer.cloudOpacity = readFloat(json, "cloudOpacity", layer.cloudOpacity);
+		layer.cloudChurn = readFloat(json, "cloudChurn", layer.cloudChurn);
+		layer.cloudLit = readColor(json.get("cloudLit"), layer.cloudLit);
+		layer.cloudShade = readColor(json.get("cloudShade"), layer.cloudShade);
+		layer.cloudSunX = readFloat(json, "cloudSunX", layer.cloudSunX);
+		layer.cloudSunY = readFloat(json, "cloudSunY", layer.cloudSunY);
 		return layer;
 	}
 

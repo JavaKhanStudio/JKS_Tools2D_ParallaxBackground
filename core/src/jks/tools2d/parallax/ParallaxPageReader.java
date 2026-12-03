@@ -71,6 +71,9 @@ public class ParallaxPageReader implements Disposable
 
 	/** How much of the page is drawn ({@link #setDetail}), and from which levels each layer named is ({@link #setLayerDetail}). */
 	private Enum_Detail detail = Enum_Detail.HIGH;
+	/** Where the game puts the sun or moon lighting WISPS layers, fractions of the view ({@link #setCloudSun}); unset, each page's own. */
+	private boolean cloudSunSet;
+	private float cloudSunX, cloudSunY;
 	private LayerDetail defaultDetail = LayerDetail.DEFAULT;
 	private final HashMap<String, LayerDetail> details = new HashMap<>();
 
@@ -684,6 +687,7 @@ public class ParallaxPageReader implements Disposable
 		if (!rule.shows(detail))
 			return;
 		layer.setDetailDrawn(detail.atLeast(rule.getEffectFrom()), detail.atLeast(rule.getGlintFrom()), detail.atLeast(rule.getMirrorFrom()));
+		layer.setCloudSunDrawn(cloudSunSet, cloudSunX, cloudSunY);
 		float zoom = dolly ? dollyZoom(cameraZoom, incoming ? transferFrontSpeed : frontSpeed, layer) : cameraZoom;
 		Batch drawn = batch;
 		if (zoom != cameraZoom)
@@ -1232,6 +1236,26 @@ public class ParallaxPageReader implements Disposable
 
 	public Enum_Detail getDetail()
 	{return detail;}
+
+	/**
+	 * Where the sun or moon lighting this reader's WISPS layers stands (r558), as fractions of the view's width and
+	 * height from its bottom-left, outside 0 to 1 off the view: every page's and every fade's, from the next draw on, in
+	 * place of what each page stores ({@link jks.tools2d.parallax.pages.Parallax_Model#cloudSunX}). Never stored. A
+	 * game's hour of day moves it; {@link #clearCloudSun} gives each page its own back.
+	 */
+	public void setCloudSun(float x, float y)
+	{
+		cloudSunSet = true;
+		cloudSunX = x;
+		cloudSunY = y;
+	}
+
+	public void clearCloudSun()
+	{cloudSunSet = false;}
+
+	/** Whether the game set the sun ({@link #setCloudSun}). */
+	public boolean hasCloudSun()
+	{return cloudSunSet;}
 
 	/**
 	 * From which levels the layers named {@code name}, in this page and the pages it fades into, are drawn

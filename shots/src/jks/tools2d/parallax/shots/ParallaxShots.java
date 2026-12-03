@@ -142,6 +142,10 @@ public class ParallaxShots extends ApplicationAdapter
 		heart.parallaxReader.addColorTransfert(Color.WHITE, 0);
 		heart.parallaxReader.setDolly(scene.dolly);
 		heart.parallaxReader.setDetail(scene.detail);
+		if (scene.cloudSun != null)
+			heart.parallaxReader.setCloudSun(scene.cloudSun[0], scene.cloudSun[1]);
+		else
+			heart.parallaxReader.clearCloudSun();
 		heart.parallaxReader.setLayerDefaultDetail(scene.detailDefault);
 		for (String name : detailed)
 			heart.parallaxReader.setLayerDetail(name, null);

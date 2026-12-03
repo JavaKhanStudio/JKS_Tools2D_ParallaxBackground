@@ -90,6 +90,9 @@ const LAYER_DEFAULTS = {
   lurkerSeed: 0, lurkerOdds: 3, lurkerCover: [],
   animRegion: '', animX: 0, animY: 0, animFps: 12,
   glintStrength: 0, mirrorHorizon: 1, mirrorDepth: 3,
+  cloudCoverage: 0.52, cloudCellHeight: 2.2, cloudStretch: 6, cloudSoftness: 0.3, cloudBase: 0.45, cloudFlatness: 0.6,
+  cloudLining: 0.2, cloudOpacity: 0.75, cloudChurn: 0.04,
+  cloudLit: { r: 1, g: 1, b: 1, a: 1 }, cloudShade: { r: 0.5, g: 0.64, b: 0.86, a: 1 }, cloudSunX: 0.31, cloudSunY: 0.87,
   particlesLibgdx: '', particlesAnchor: 'LAYER',
 };
 // The kinds this reader draws; another fails the page's load. A PARTICLES layer's effect is loadParticles'. A SEQUENCE layer's cycle is drawn by drawCycle.
@@ -100,7 +103,7 @@ const FLOOR_MAPPINGS = ['MODE7', 'LINE_SCROLL'];
 // The kinds a dissolve masks and a transfert through a colour grades; an EMPTY one fades to its share instead.
 const MASKED = ['IMAGE', 'SEQUENCE', 'SHADER', 'FLOOR', 'LURKER'];
 // The effects a SHADER layer is drawn through (PlaxEffects.EFFECTS); another fails the page's load, as in libGDX.
-const EFFECTS = ['WAVE', 'FOG', 'SWELL', 'MIRROR'];
+const EFFECTS = ['WAVE', 'FOG', 'SWELL', 'MIRROR', 'WISPS'];
 // What a seed of 0 starts from (SequenceCycle.ZERO_SEED): xorshift never leaves 0.
 const ZERO_SEED = 0x6D2B79F5;
 const WHITE = [1, 1, 1, 1];
@@ -517,6 +520,8 @@ export class PlaxBackground {
     this._hasSequenceSeed = false;
     // The clock the SHADER layers' effects run on: act()'s seconds.
     this._effectTime = 0;
+    // Where the game puts the sun or moon lighting WISPS layers (setCloudSun), [x, y]; null, each page's own.
+    this._cloudSun = null;
     // What draws each EMPTY layer, by layer name (setLayerHook).
     this._hooks = new Map();
     // ParallaxPageReader.setDetail: how much of the page is drawn (bg.detail), HIGH as stored; from which levels each
@@ -657,6 +662,16 @@ export class PlaxBackground {
 
   // ParallaxPageReader.setLayerDetail: the layers named `name` drawn from the levels `rule` names over
   // PlaxDetail.DEFAULT ({ shown, effect, glint, mirror }); empty or null: as every other layer.
+  // ParallaxPageReader.setCloudSun (r558): where the sun or moon lighting the WISPS layers stands, fractions of the
+  // view's width and height from its bottom-left, in place of each page's; never stored. clearCloudSun: the pages' own.
+  setCloudSun(x, y) {
+    this._cloudSun = [x, y];
+  }
+
+  clearCloudSun() {
+    this._cloudSun = null;
+  }
+
   setLayerDetail(name, rule) {
     if (!rule || !Object.keys(rule).length) this._details.delete(name);
     else this._details.set(name, PlaxDetail.rule(rule));
@@ -1220,6 +1235,8 @@ export class PlaxBackground {
     if (u) {
       u.view.value.set(this.width, this.height);
       if (m.kind === 'SHADER' && l.drawnEffect) {
+        // Where a WISPS layer's sun is drawn: the game's, or its page's (ParallaxLayer.setCloudSunDrawn).
+        l.cloudSun = this._cloudSun;
         PlaxEffects.apply(u, l, this._effectTime, viewW, viewH, anchor[0], anchor[1],
           [this._repeatX ? 1 : 0, this._repeatY ? 1 : 0]);
       }
@@ -2392,6 +2409,62 @@ vec4 glinted(vec4 color, vec4 image, vec2 uv, vec2 screen_uv) {
 `;
 
 const EFFECT_FRAGMENTS = {
+  // WISPS (r558, GdxLayerEffects.WISPS): streaks of value noise made here, the image read by glinted() only; four
+  // octaves over cloud.z whole cells across the layer, the finer three slid by churn_a and churn_b (wrapped on the CPU
+  // at their periods: _applyClouds); a threshold the coverage sets less a height cost; lit by how the noise falls
+  // toward light, the sun or moon in the view (y up), between shade and lit; a silver lining (tone.x) near it.
+  WISPS: `uniform vec4 cloud;
+uniform vec2 shape;
+uniform vec2 tone;
+uniform vec3 lit;
+uniform vec3 shade;
+uniform vec2 light;
+uniform vec4 churn_a;
+uniform vec2 churn_b;
+float permute(float x) {
+	return mod((34.0 * x + 1.0) * x, 289.0);
+}
+float hash(float x, float y) {
+	return permute(permute(permute(mod(x, 289.0)) + mod(y, 289.0))) / 289.0;
+}
+float noise(vec2 p, float period) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float x0 = mod(i.x, period);
+	float x1 = mod(i.x + 1.0, period);
+	return mix(mix(hash(x0, i.y), hash(x1, i.y), f.x), mix(hash(x0, i.y + 1.0), hash(x1, i.y + 1.0), f.x), f.y);
+}
+float field(vec2 p) {
+	float n = 0.5 * noise(p, cloud.z);
+	n += 0.25 * noise(2.0 * p + churn_a.xy, 2.0 * cloud.z);
+	n += 0.125 * noise(4.0 * p + churn_a.zw, 4.0 * cloud.z);
+	return n;
+}
+void main() {
+	vec2 SCREEN_UV = vScreen / view;
+	vec2 l = local(vUv);
+	float h = l.y / size.y;
+	vec2 cell = vec2(size.x / cloud.z, cloud.w);
+	vec2 p = l / cell;
+	float n = field(p);
+	float fine = 0.0625 * noise(8.0 * p + churn_b, 8.0 * cloud.z);
+	float cost = h < shape.x ? (shape.x - h) * shape.y : (h - shape.x) / (1.0 - shape.x) * 0.16;
+	cost += 0.5 * (1.0 - smoothstep(0.0, 0.12, h) * smoothstep(0.0, 0.1, 1.0 - h));
+	float d = (n + fine) / 0.9375 - mix(0.72, 0.28, cloud.x) - cost;
+	float alpha = smoothstep(0.0, max(cloud.y, 0.004), d);
+	vec2 to_sun = (light - vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y)) * vec2(across.x / up.x, 1.0);
+	vec2 s = to_sun / max(length(to_sun), 0.0001);
+	float toward = field(p + 0.4 * s * cell.y / cell);
+	float lit_by = clamp(0.5 + 4.5 * (n - toward) + 0.45 * (h - shape.x) - 0.6 * d, 0.0, 1.0);
+	vec3 color = mix(shade, lit, lit_by);
+	float thin = 1.0 - smoothstep(0.0, 3.0 * cloud.y + 0.06, d);
+	float near = 1.0 - smoothstep(0.0, 0.55, length(to_sun));
+	color = mix(color, min(vec3(1.0), 1.15 * lit), tone.x * thin * near);
+	vec4 image = texture2D(tex, vUv);
+	gl_FragColor = hazed(glinted(vec4(tint.rgb * vShade, tint.a) * vec4(color, alpha * tone.y), image, vUv, SCREEN_UV), SCREEN_UV);
+}
+`,
   // WAVE: each row shifted sideways by amplitude * sin(2 pi (y - phase) / wavelength), kept inside the region; y is
   // along().y, running on up across the tiles (r273).
   WAVE: `void main() {
@@ -2507,6 +2580,10 @@ export const PlaxEffects = {
   MIRROR_SUN_WIDTH: 0.45,
   // GdxLayerEffects.MIRROR_*: MIRROR's strength, relief, shine and tint, which a page does not store (r455).
   MIRROR_NUMBERS: [0.15, 3.0, 1.0, 1.0],
+  // GdxLayerEffects.CHURN_SLIDE: how far WISPS' three finer octaves slide per cell of churn, across and up (r558).
+  CHURN_SLIDE: [1, -0.5, -1.6, -1.1, 2.3, -2.0],
+  // GdxLayerEffects.CLOUD_PERIOD_UP: WISPS' noise's period up, in an octave's cells (its hash takes y modulo 289).
+  CLOUD_PERIOD_UP: 289,
   GLINT_ACROSS: [1.0, 1.37, 0.53],
   GLINT_UP: [1.0, -0.71, 1.3],
 
@@ -2524,6 +2601,10 @@ export const PlaxEffects = {
       glint_a: { value: new THREE.Vector4(0, 0, 0, 0) }, glint_b: { value: new THREE.Vector4(0, 0, 1, 1) },
       mirror: { value: new THREE.Vector4(0, 0, 0, 0) }, mirror_at: { value: new THREE.Vector2(1, 1) },
       sky: { value: new THREE.Vector3(1, 1, 1) }, zenith: { value: new THREE.Vector3(1, 1, 1) },
+      cloud: { value: new THREE.Vector4(0.5, 0.3, 1, 1) }, shape: { value: new THREE.Vector2(0.45, 0.6) },
+      tone: { value: new THREE.Vector2(0.2, 0.75) }, lit: { value: new THREE.Vector3(1, 1, 1) },
+      shade: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, light: { value: new THREE.Vector2(0.5, 0.8) },
+      churn_a: { value: new THREE.Vector4(0, 0, 0, 0) }, churn_b: { value: new THREE.Vector2(0, 0) },
     };
   },
 
@@ -2624,6 +2705,35 @@ export const PlaxEffects = {
     u.wrap.value.set(wrap[0], wrap[1]);
     PlaxEffects._applyGlint(u, l, seconds);
     if (effect === 'MIRROR') PlaxEffects._applyMirror(u, l);
+    else if (effect === 'WISPS') PlaxEffects._applyClouds(u, l, seconds);
+  },
+
+  // GdxLayerEffects.cloudUniforms: WISPS' numbers; whole cells across the layer; its sun as drawn (the game's,
+  // PlaxBackground.setCloudSun, or the page's); each finer octave's churn wrapped at its period, so it never jumps.
+  _applyClouds(u, l, seconds) {
+    const model = l.model;
+    const height = Math.max(0.01, model.cloudCellHeight);
+    const width = l.width * l.packedW;
+    const cells = Math.max(1, Math.floor(width / (height * Math.max(0.01, model.cloudStretch)) + 0.5));
+    u.cloud.value.set(model.cloudCoverage, model.cloudSoftness, cells, height);
+    u.shape.value.set(Math.min(0.99, model.cloudBase), model.cloudFlatness);
+    u.tone.value.set(model.cloudLining, model.cloudOpacity);
+    u.lit.value.set(model.cloudLit.r ?? 0, model.cloudLit.g ?? 0, model.cloudLit.b ?? 0);
+    u.shade.value.set(model.cloudShade.r ?? 0, model.cloudShade.g ?? 0, model.cloudShade.b ?? 0);
+    const sun = l.cloudSun ?? [model.cloudSunX, model.cloudSunY];
+    u.light.value.set(sun[0], sun[1]);
+    const churned = seconds * model.cloudChurn;
+    const wrapped = (value, period) => {
+      const r = value % period;
+      return r < 0 ? r + period : r;
+    };
+    const o = [];
+    for (let k = 0; k < 3; k++) {
+      o.push(wrapped(churned * PlaxEffects.CHURN_SLIDE[2 * k], (2 << k) * cells));
+      o.push(wrapped(churned * PlaxEffects.CHURN_SLIDE[2 * k + 1], PlaxEffects.CLOUD_PERIOD_UP));
+    }
+    u.churn_a.value.set(o[0], o[1], o[2], o[3]);
+    u.churn_b.value.set(o[4], o[5]);
   },
 
   // GdxLayerEffects.mirrorUniforms: MIRROR's numbers, the horizon's height in local() and the depth, the page's sky.
