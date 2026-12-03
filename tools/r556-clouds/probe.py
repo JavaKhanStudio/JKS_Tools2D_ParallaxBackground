@@ -2,7 +2,7 @@
 
     python3 tools/r556-clouds/probe.py OUT.png [--time S] [--scroll U] [--style JSON] [--only N] [--frag FILE]
 
-Draws CloudsLab.CUMULUS_FRAGMENT's body, read out of CloudsLab.java (--frag FILE: a GLSL file tried in its place), over
+Draws CloudsLab.CUMULUS_FRAGMENT's body, read out of CloudsLab.java at 06bbd50 (--frag FILE: a GLSL file tried in its place), over
 each setting's sky gradient and sun or moon, as the lab's sky of three layers (the far bank, the middle, the near
 clouds), a dark band standing for the land: the three settings side by side, each a view as tall as wide. The settings'
 colours and the layers' numbers copy CloudsLab's (SKY_TOP, SKY_LOW, LIT, SHADE, SKY_LAYERS, LOOKS): change them there,
@@ -13,13 +13,15 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # tools/: browser.py
 from browser import launch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LAB = os.path.join(HERE, "../../core/browser-test/launcher/jks/tools2d/parallax/browsertest/CloudsLab.java")
+LAB_PATH = "core/browser-test/launcher/jks/tools2d/parallax/browsertest/CloudsLab.java"
+LAST_CUMULUS = "06bbd50"  # the last commit whose clouds lab held CUMULUS (r558 took it out)
 
 WORLD_W = 40.0
 SETTINGS = [
@@ -163,9 +165,10 @@ window.ready = true;
 
 
 def lab_body():
-    """CUMULUS_FRAGMENT's GLSL after its HEAD, out of CloudsLab.java: its string literals, joined."""
-    with open(LAB, encoding="utf-8") as f:
-        java = f.read()
+    """CUMULUS_FRAGMENT's GLSL after its HEAD, out of CloudsLab.java as 06bbd50 left it (r558 took CUMULUS, which Simon
+    refused, out of the lab): its string literals, joined."""
+    java = subprocess.run(["git", "-C", HERE, "show", f"{LAST_CUMULUS}:{LAB_PATH}"], capture_output=True, text=True,
+                          check=True).stdout
     start = java.index("static final String CUMULUS_FRAGMENT = HEAD")
     text = java[start:java.index(";\n\n", start)]
     return "".join(json.loads('"' + piece.replace("\t", "\\t") + '"') for piece in re.findall(r'\+ "((?:[^"\\]|\\.)*)"', text))

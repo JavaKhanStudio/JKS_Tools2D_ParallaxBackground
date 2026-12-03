@@ -3,9 +3,9 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Clouds lab (r556, r575): HEAPS and CUMULUS, cloud shaders for day and night</title>
+	<title>Clouds lab (r558, r575): WISPS, shipped, and HEAPS, cloud shaders for day and night</title>
 	<link rel="stylesheet" href="lab.css">
-	<!-- CloudsLab (r451, r556): CUMULUS, a cloud shader as lab GLSL, by the real reader, in three settings, day and night. -->
+	<!-- CloudsLab (r451, r556, r558, r575): WISPS, shipped, and HEAPS, lab GLSL, by the real reader, in three settings, day and night. -->
 	<script type="text/javascript" src="browsertests/browsertests.nocache.js"></script>
 </head>
 <body class="lab">
@@ -23,21 +23,16 @@
 	<textarea id="clouds-copy-json" class="lab-copy-json" hidden readonly></textarea>
 	<details class="lab-about">
 		<summary>What this lab shows</summary>
-		<p id="clouds-about"><b>HEAPS</b> (r575, round 4) and <b>CUMULUS</b> (r556, round 3) are cloud shaders written
-	as they would ship (GLSL ES 1.0) and drawn by the real reader compiled to JavaScript. Neither is in the library
-	(WISPS, shown under earlier rounds, is). Nothing is painted: a page needs no cloud art, the clouds tile, and they
-	are lit from where the sun or moon stands in the picture, between two colours a page would store (the lit and the
-	shaded), which is all that changes from day to night. Each panel is a whole sky of three layers of one shader (a
-	far bank, a middle, the near clouds), each at its own size, speed and haze, in a view as tall as it is wide, as a
-	phone held upright sees a page: a <b>Mediterranean day</b>, a <b>night in a cold forest</b>, a <b>medieval
-	fantasy</b> evening, its sun low so the clouds' bellies are the lit side.
-	HEAPS is soft as WISPS: every cloud its own size, height and base, round puffs on a flat base that softens toward
-	its foot, lit by how much cloud stands between it and the sun or moon.
-	The setting views put one setting under CUMULUS's three looks, which are numbers of it: <b>CUMULUS</b> (painted:
-	a shade in three soft tones), <b>cut in flat tones</b> (a drawn look) and <b>soft</b> (a frayed, softer edge).
-	<b>Earlier rounds</b> keeps what rounds 1 and 2 showed: WISPS, a page's painted clouds churned and relit, and the
-	painting still under the page's tint, which is what a page does today.
-	A click on a panel zooms it over the stage. The made clouds' sliders scale each layer's own numbers, so one move
+		<p id="clouds-about"><b>WISPS</b> (r558), the first view, is the cloud effect the library ships: streaks made in
+	the shader, nothing painted, drawn by the real reader compiled to JavaScript. They tile, and they are lit from where
+	the sun or moon stands in the picture, between two colours the page stores (the lit and the shaded), which is all
+	that changes from day to night: a <b>Mediterranean day</b>, a <b>night in a cold forest</b>, a <b>medieval
+	fantasy</b> evening, its sun low. Under each, the painting that page wears today, still under its tint.
+	<b>HEAPS</b> (r575, round 4) is a cumulus written as it would ship (GLSL ES 1.0), not in the library: a whole sky of
+	three layers of one shader (a far bank, a middle, the near clouds) in a view as tall as it is wide, as a phone held
+	upright sees a page; soft as WISPS, every cloud its own size, height and base, lit by how much cloud stands between
+	it and the sun or moon.
+	A click on a panel zooms it over the stage. HEAPS' sliders scale each layer's own numbers, so one move
 	shows in every setting; light turns the sun or moon round the sky, and the clouds' lit side follows.
 	Copy settings gives every slider as JSON for the card.</p>
 	</details>

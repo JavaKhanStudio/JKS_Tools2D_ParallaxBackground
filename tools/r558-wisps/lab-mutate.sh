@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # headless: tools/clouds-lab.sh --views, headless Chrome
-# lab-mutate.sh OUT — r558's proof: the clouds lab's WISPS panels (its last view, "earlier rounds", panels A to C)
+# lab-mutate.sh OUT — r558's proof: the clouds lab's WISPS panels (its first view, panels A to C)
 # draw through the shipped WISPS (GdxLayerEffects.WISPS), not the lab's copy. Takes the lab's stills from a scratch
 # worktree of HEAD, then from the same worktree with the shipped WISPS' lit and shaded colours swapped. Fails unless
-# view 5 moves (by over 0.01/255) and the HEAPS and CUMULUS views (0 to 4, r575) do not move at all.
+# view 0 moves (by over 0.01/255) and the HEAPS view (1, r575) does not move at all.
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 [ $# = 1 ] || { echo "usage: $0 OUT" >&2; exit 2; }
@@ -22,7 +22,7 @@ import sys
 import numpy as np
 from PIL import Image
 out = sys.argv[1]
-moves = {0: False, 1: False, 2: False, 3: False, 4: False, 5: True}
+moves = {0: True, 1: False}
 bad = 0
 for k, should in moves.items():
     a = np.asarray(Image.open(f"{out}/plain/view{k}.png").convert("RGB"), float)
