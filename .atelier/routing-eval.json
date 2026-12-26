@@ -1,251 +1,456 @@
 {
  "board": "parallax",
- "built_at": "2026-09-18 15:55:55",
+ "built_at": "2026-12-26 17:07:46",
  "tags": [
+  "ai",
   "assets",
   "build",
+  "commissar",
   "context",
   "coordinator",
-  "editor",
+  "depth",
   "format",
-  "project-io",
-  "runtime"
+  "runtime",
+  "shader"
  ],
  "tickets": [
   {
-   "ref": "r26",
-   "title": "Apply d8: B",
-   "detail": "Simon settled doubt d8, and it needs writing.\n\nTHE DOUBT: r16's question also asked (yes/no) for a guard, and the answer was only 'C'. Opening a project whose atlas cannot be loaded shows 'Could not load the parallax' and an EMPTY page; Save project, or Yes to 'save before leaving', then overwrites the .plaxpj with 0 layers. r16's fix makes that much rarer (projects and autosaves now find their atlas), but it can still happen if an atlas is moved or deleted. Not done.\nTHE QUESTION: Guard against saving an empty page over a project that failed to load? A = yes: after a failed load, Save project refuses to write over the file it was opened from (saving to another name/folder still works)  B = yes, but as a warning with Save anyway / Cancel  C = no guard\nHIS DECISION: B\nRAISED FROM: r16\n\nWrite what the decision asks for, and check it where it lives. Closing this with `atelier done` marks d8 applied. If it turns out to need no change, say why in the note. If you cannot tell what it asks, `atelier ask` this task rather than guessing.\nNote (fedora1-parallax-8): Plan for B: GVars_Vue_Edition.loadedIncompletely, set when loadPreview falls back to an empty page and when loose images fail to load (their layers are dropped). While set, any save whose .plaxpj already exists asks 'Save anyway / Cancel' first; a save to a new file does not ask (nothing to lose). Save anyway clears it. Applies to the Save button, 'save before leaving' and 'save before flattening' (those continue only after ",
-   "tags": [
-    "editor",
-    "project-io"
-   ]
-  },
-  {
-   "ref": "r21",
-   "title": "Apply d5: A",
-   "detail": "Simon settled doubt d5, and it needs writing.\n\nTHE DOUBT: r11 was created by 'atelier request' off notice n1, and its line reads 'probe: does request work at all' — a test of the board tooling, not of this repo. The ticket says his line wins, so I tagged it #coordinator and left it open rather than acting on n1.\n\nWhat that leaves undone, if the probe is all it is: I verified n1 is accurate today. In this checkout .gitignore is modified but uncommitted, and it is the ONLY modified file. HEAD's .gitignore has no 'HQ/' line, so a fresh clone would not ignore HQ/settings.txt; the file is untracked right now, so nothing is exposed in git history, but the protection is one uncommitted line. The same uncommitted diff also adds the five .claude/skills/* board symlinks. I have not committed it — a coordinator session publishes what work sessions commit, it does not commit for them — and I have not opened HQ/settings.txt.\n\nSecond loose end: n1 suggests that file may already hold the Sonatype token d3/r8 assume does not exist. Nobody has checked, and r8 is now routed to #build assuming setup is still to be done.\nTHE QUESTION: A = r11 is only the probe; it can be closed as soon as someone confirms the request arrived, and I raise a separate ticket for the .gitignore line  B = r11 also covers the substance of n1 — commit the HQ/ ignore line and check whether HQ/settings.txt holds a live Central token before generating a new one  C = the probe is answered, drop r11 and act on n1 nowhere\nHI",
-   "tags": [
-    "coordinator"
-   ]
-  },
-  {
-   "ref": "r28",
-   "title": "Now that the project is on the maven central, we should update the read me to make it clear how to dowload it",
-   "detail": "Note (fedora1-parallax-11): Routed #build. Verified: 2.1.0 is on repo1.maven.org (pom pulls gdx 1.14.2, kryo 5.6.2, jackson-annotations); GitHub release v2.1.0 has ParallaxEditor-2.1.0.zip. README's 'Get it' snippet omits repositories and only shows Groovy; rewriting it as a full install section (Groovy, Kotlin DSL, Maven, where in a libGDX project, what it pulls in) and pointing the later section at it.\n\ncc596ed. Checked first: 2.1.0 is on repo1.maven.org (its pom pulls gdx 1.14.2, kryo 5.6.2, jackson-annotations) and GitHub release v2.1.0 has ParallaxEditor-2.1.0.zip. README 'Get it' is now two subsections. Library: Maven Central coordinates, goes in core/build.gradle of a gdx-liftoff project with mavenCentral(), Groovy + Kotlin DSL + Maven snippets, what it pulls in, compiled for Java 11, jars also on the GitHub release. Editor: the zip download, unchanged. The duplicate snippet in 'Using the library in a game' now links to Get it; module table moved under 'Build and run'. RELEASING.md's release step now says to bump the version in README's snippets too, since three places pin 2.1.0. Snippets not built in a throwaway project; coordinates checked against Central. Left the untracked docs/MIGRATING.md alone (not mine).",
-   "tags": [
-    "build"
-   ]
-  },
-  {
-   "ref": "r27",
-   "title": "Keep the world size per Parallax_Heart, not in Gvars_Parallax statics",
-   "detail": "Request from LaChasseGalerie (d1/r9 there). Not blocking: the game works on 2.1.0 today.\n\nThe game draws a page IN FRONT of its sprites by using two Parallax_Hearts (background + foreground) that share one camera and batch (LaChasseGalerie core/src/jks/parralax/GVars_Parralax.java). The 2019 snapshot it replaced had a built-in second page; two hearts made that unnecessary, so nothing else was missing.\n\nThe fragile part: every Parallax_Heart constructor calls Gvars_Parallax.setWorldWidth/Height, and ParallaxLayer.resetPosition/setDecalPercentX/Y read Gvars_Parallax.getWidthPercent/getHeightPercent. The world size is one static for the whole JVM. Two hearts only work while they are built with the same size; a second heart with another size, or resize() on a heart that owns its batch, silently moves the decal_X/Y of every other heart's layers.\n\nAsk: store worldWidth/worldHeight on the heart (or the page reader) and pass them to the layers, keeping the static getters as a default for single-heart games. Check: two hearts with different world sizes in one app keep their own decal placement.\nNote (fedora1-parallax-10): Read the code. Statics are read in 3 places: ParallaxLayer decal math (resetPosition, setDecalPercentX/Y, get/setScrollX/Y), WholePage_Model.useAtlas (layer width AND the decal applied by setUpEverything at build), and the reader's addLayersTransfert via pageModel.getDrawing(). So a transfert page is built lazily with whatever size the last-built heart left in the st",
-   "tags": [
-    "runtime"
-   ]
-  },
-  {
-   "ref": "r29",
-   "title": "Make the core library translatable by GWT, so a libGDX game using it can ship to the browser (for 2.2.0)",
-   "detail": "FROM the La chasse-galerie board (lachassegalerie r54, parent r46 'browser players'). That game's r20 spike compiled it to JavaScript and ran it in Chrome: commit 8eee3f1 in /home/simon/Documents/GitHub/LaChasseGalerie, write-up in docs/browser-target.md section 10. To get there, tools/browser-spike/build.sh in that repo patches a COPY of parallax-background 2.1.0's published sources. Those patches are the change this library needs. build.sh holds every one of them, so read it first.\n\nWHAT GWT REFUSES in core/, checked against develop at cc596ed (not just 2.1.0):\n\n1. CLONEABLE. ParallaxLayer implements Cloneable and its clone() calls super.clone() (ParallaxLayer.java:128). GWT emulates neither. This is live code: ParallaxPageReader.java:64 clones a layer when a page transfers into itself. The fix is a field-by-field copy (texRegion into a new ArrayList, then the scalar fields). The spike wrote that copy against 2.1.0. 68e513c has since changed ParallaxLayer (world size per heart), so rebuild the field list from develop and do not paste the spike's. The editor also calls clone() (VE_Tab_Texture.java:174), and it must keep working.\n\n2. KRYO AND JACKSON ANNOTATIONS on the model classes a game touches: WholePage_Model, Parallax_Model, Page_Model, ParallaxLayer (@DefaultSerializer, @JsonIgnore, @JsonIgnoreType, @JsonIgnoreProperties and their imports). Kryo is reflection plus Unsafe and has no browser story at all.\n\n3. THE SERIALIZERS must be out of the translatable sources: heart",
+   "ref": "r492",
+   "title": "Live link, the protocol: how an engine reads the page the Parallax Editor has open and hears each edit (docs/live-link.md), so every reader and every project connects the same way",
+   "detail": "WHY: Simon on deux-generaux r664 (26 Oct 08:40), refusing an Export-and-poll bridge: « we need to be able to hook things correctly. Parallax editor as been created to be able to stream elements … the best way would be to try to do that stream from the editor to where it's used … once it's done for this projet it should be easier to implement it on another projet. To be clear this is the goal here: To make it manageable for the next projet as well. » So the link is the library's, not Crypto en visuel's: one protocol, written once here, served by the editor (parallax-editor) and read by each reader (parallax-readers, three.js first).\nWANTED: docs/live-link.md, the contract, read by both sides. Proposed (C.C., change with reasons): the editor serves the open page on 127.0.0.1 only (default port fixed in the doc, overridable), plain HTTP + Server-Sent Events, nothing outside the JDK (com.sun.net.httpserver) and nothing outside the browser (EventSource):\n- GET /live/page.jplax: the open page as the .jplax interchange JSON readers already read (docs/other-engines.md), with a \"rev\" number;\n- GET /live/<atlas>.atlas and its page images (or the loose images by name): only refetched when their own rev moves;\n- GET /live/events (text/event-stream): one event per edit, debounced (~100-200 ms), { rev, page: true, images: [names] | false }, so a slider drag costs a JSON refetch and never a repack; a reconnect gets the current rev;\n- CORS (Access-Control-Allow-Origin *) and Access-Control-A",
    "tags": [
     "format"
-   ]
+   ],
+   "accepted": []
   },
   {
-   "ref": "r25",
-   "title": "Loose images stored by relative path do not hot-reload after the project is reopened",
-   "detail": "Seen while testing r16 (fedora1-parallax-8). Reopening a .plaxpj whose loose image is stored relative (e.g. 'OneNight_images/grass.png', as 'Copy loose images next to the project' writes it) logs '[FileWatchService] Cannot watch <WORKING DIR>/OneNight_images/grass.png ... NoSuchFileException'. Cause by reading: VE_Center_ParallaxShow.loadOutsideImages loads the texture through EditorPaths.resolveProjectFile(source.url), but then calls Utils_LoadingImages.registerOutsideImage(source.url, region), which does new WatchedImage(path, region) with the UNRESOLVED relative url, so the watcher looks in the editor's working directory. The image displays, but saving it from an image editor no longer updates the layer. Fix: watch the resolved file, keep the url as the key. Test for real: reopen, save the PNG, watch the layer change.\n\n7a15e00 (develop, unpushed). Utils_LoadingImages.registerOutsideImage now watches EditorPaths.resolveProjectFile(path) (the same resolution the texture was loaded with); activeFileWatching/outsideTextureReserve stay keyed by the saved path, so renameOutsideImage/removeFile are unaffected. Dropped PNGs are absolute: unchanged. VERIFIED in the hidden editor (script /tmp/r16h/src/r5/R25.java): a .plaxpj with loose 'rel_images/red.png' reopened, the PNG overwritten with a 128x32 blue one -> layer texture 64x32 -> 128x32 and the preview turns blue; the SAME script on the unfixed code stays 64x32 red with '[FileWatchService] Cannot watch /tmp/r16work/rel_images/re",
-   "tags": [
-    "editor",
-    "project-io"
-   ]
-  },
-  {
-   "ref": "r11",
-   "title": "probe: does request work at all",
-   "detail": "Simon read notice n1 and asked for this.\n\nWHAT HE ASKED: probe: does request work at all\n\nTHE NOTICE (n1): HQ/settings.txt in the parallax checkout holds a plaintext username and password in a Maven <server> block — the exact shape of a Sonatype Central user token. Two things worth knowing, and I have deliberately not copied the values anywhere.\n1. It may be the answer to d3. If that token is a live Central token, the Maven Central setup is further along than `gh secret list` suggests (which is empty) — the credential exists, it has just never been put into the repository secrets. Worth checking before generating a new one.\n2. Its ignore rule is NOT committed. `HQ/` is in .gitignore in the working tree but not in .gitignore at HEAD, so a fresh clone does not ignore it. The file is untracked today and safe, but the protection travels with an uncommitted line. Committing that one line would make it durable.\nI added the board's skill symlinks to the same .gitignore (they are absolute paths into the atelier checkout and would be broken for anyone else), so .gitignore is now modified in that working tree with both changes, uncommitted.\n\nThe notice is the finding; the line above is what he wants done about it. If the two do not agree, his line wins. If you cannot tell what it asks, `atelier ask` this task rather than guessing.\n\nPROBE ANSWERED: yes, request works from start to finish. r11 was created on 2026-09-12 11:15 with parent_id 5810, which is n1's id, so the request turned n1",
-   "tags": [
-    "coordinator"
-   ]
-  },
-  {
-   "ref": "r24",
-   "title": "Commit the .gitignore line that keeps HQ/ (Maven Central credentials) out of git",
-   "detail": "From notice n1, split out by d5 (A). HEAD's .gitignore has no HQ/ line, so in a fresh clone HQ/settings.txt, which holds a plaintext Maven <server> username and password, would NOT be ignored, and one 'git add .' would put it in history. The file is untracked today (git ls-files HQ = 0) and only ignored because of an uncommitted edit in this checkout.\n\nThe edit is already in the working tree of the parallax checkout (git diff .gitignore, 9 added lines, and it is the only modified file). It makes two changes:\n  1. 'HQ/' after the Editor runtime output block. This is the change this ticket is for.\n  2. A '# Atelier board skills' block that ignores the five .claude/skills/* entries (board, digest-contexts, start-worker, write-context-pack, write-lexicon). They are absolute symlinks into /home/simon/Documents/GitHub/atelier and would be broken in anyone else's clone. They are untracked (git ls-files .claude = 0).\nCommit .gitignore on its own on develop, both changes in one commit (they came from the same notice).\n\nDO NOT open, cat, stage or copy HQ/settings.txt. Before committing, check: git diff --cached --name-only shows only .gitignore. After: git ls-files HQ .claude prints nothing, and git check-ignore HQ/settings.txt still matches.\n\nOUT OF SCOPE: whether that file holds a live Sonatype Central token (n1 point 1). d5 chose A over B, and B was the option that included that check.\n\nCommitted 1fd6148 on develop (unpushed): .gitignore only, with both changes exactly as they were ",
-   "tags": [
-    "build"
-   ]
-  },
-  {
-   "ref": "r4",
-   "title": "No test covers resize or the gradient squares",
-   "detail": "The suite is two classes: PlaxFormatTest (the file format) and ParallaxPageReaderTest (tiling and cross-fade). Nothing exercises Parallax_Heart.resize or side/SquareBackground.\nThat is the area with the worst history: MEMORY_LANE.md §5 — 'Resizing was never handled: the gradient squares kept the window size from startup, and the ShapeRenderer projection was never set', and the launcher had setResizable(false) while the git log has commits named 'Work on resize' and 'Travail resize'. It is fixed; nothing stops it regressing.\nNote the square size inversion when asserting: the stored size is the part of the screen left UNCOVERED — 0.5 covers half, 0 covers all of it, 1 covers nothing.\nParallaxPageReaderTest shows how to test this headless: java.lang.reflect.Proxy over Batch recording the draw calls, GdxNativesLoader.load() in @BeforeAll, no GL context. A ShapeRenderer may need the same treatment.\nGate: ./gradlew :core:test\n\nCommit 1fce249: core/test/jks/tools2d/parallax/heart/ParallaxHeartResizeTest.java, 8 tests, headless. It runs the REAL Parallax_Heart and ShapeRenderer: Gdx.graphics is a Proxy reporting a settable window size, Gdx.app a no-op Proxy, and Gdx.gl/gl20 a Proxy that returns 1 for int calls (handles) and writes 1 for GL_COMPILE_STATUS/GL_LINK_STATUS. A ShapeRenderer subclass records rect() calls. @AfterEach nulls the Gdx statics and restores Gvars_Parallax's world size. Covered: uncovered-part semantics (top 0.25 on 1600x900 -> y=225 h=675, bottom -> y=0 h=675, 0 ",
+   "ref": "r567",
+   "title": "Godot and three.js atlas parsers read a region by its indentation, libGDX by its colon: an unindented atlas loads as garbage regions",
+   "detail": "WRONG. engines/godot/addons/jks_parallax/plax_atlas.gd:_parse (lines ~63-84) and its line-for-line copy engines/threejs/src/plax.js parseAtlas (~line 121-150) decide \"new region\" vs \"field of this region\" by whether the line is indented. libGDX's own TextureAtlasData (gdx 1.14.2 TextureAtlas.java ~375-420, readEntry) decides by the colon: a trimmed line with ':' is a field, one without is a region name. So an atlas whose region fields start at column 0 (`bounds:0,0,512,128`, `index:3`, `rotate:false`) is read fine by libGDX and drawn wrong by Godot and three.js: each field line becomes a region of its own named \"bounds:0,0,512,128\", the real region keeps size 0x0, and a page naming its layers by regionName+regionPosition draws nothing or another image. No error.\n\nREPRODUCE. tools/r565-atlas-net/atlas-check.sh --unindented: every tracked .atlas copied with its leading spaces stripped, read by libGDX (AtlasList.java) and PlaxAtlas (atlas_list.gd). Today: 30 FAIL of 30, e.g. `< stripes at 0,0 size 512x128` vs `> stripes at 0,0 size 0x0` then `> rotate: false at 0,0 size 0x0 ...`.\n\nDOUBT to settle first: every atlas in this repo is the legacy, indented form, and I did not confirm whether gdx-tools TexturePacker 1.10+ (legacyOutput=false) writes its region fields unindented. If it does, any game packing with a current TexturePacker hits this; if not, it is a hand-edited or third-party-packer atlas only. Check gdx-tools' TexturePacker.writeRegion source.\n\nDONE WHEN. Both parsers cl",
    "tags": [
     "runtime"
+   ],
+   "accepted": [
+    [
+     "assets"
+    ]
    ]
   },
   {
-   "ref": "r1",
-   "title": "Mirror is silently dropped on export",
-   "detail": "ParallaxLayer.isMirror exists, ParallaxPageReader:150 draws it, and VE_Tab_Texture:101 has a checkbox that sets it — but Parallax_Model has no mirror field and Parallax_Model_Serializer never writes one. So: tick Mirror in the editor, see it in the preview, export, and it is gone. No warning anywhere. README.md's layer settings table already admits it ('Editor preview only: not saved in files yet').\nThe fix is a format 3 field added exactly the way flipY was: appended to Parallax_Model, written AND read behind currentVersion(kryo) >= 3 in Parallax_Model_Serializer, with format 1 and 2 files still loading. Never reorder the Kryo registrations. Then drop the README caveat and cover it in PlaxFormatTest.\nGate: ./gradlew :core:test\n\nCommit cb9950a. Parallax_Model.mirror added (appended, with isMirror/setMirror); Parallax_Model_Serializer writes AND reads it after padYFactor behind currentVersion(kryo) >= 3; WholePage_Model_Serializer.CURRENT_VERSION = 3 with javadoc for format 3. Also wired Utils_Page.buildFromPage (layer->model on export) and ParallaxLayer.setUpEverything (model->layer on load) — without these the field would never be filled or applied. Kryo registrations untouched, no sample file touched. Tests: rewriting/JSON round-trip now set and check mirror; new format2FilesStillLoadWithoutMirror writes a real format 2 file via a new package-private WholePage_Model_Serializer(int writeVersion) ctor and proves it loads (flipY kept, mirror false). Gate ./gradlew :core:test: ",
+   "ref": "r580",
+   "title": "Expose every texture you have, clearly: one catalogue a MeS session reads to pick a texture",
+   "detail": "WANTED (Simon, mongodb-en-visuel r1419, 03 Dec 12:40): « Request paralax to crealy expose all the texutres they have, see the one that fit, and make sure the skill know where to look for such texture ».\nToday the only way to know the textures is tools/texture/texture.py --list (recipe names + step names) and its docstring; the texture lab shows bakes only on deux-generaux's card, built on demand (core/build, not committed). A session on another board (Ficelle's carte-parallaxe skill, a visuel's MeS) cannot see what each texture LOOKS like or which one is picked for what.\nWANTED: one committed catalogue in this repo (e.g. docs/textures.md, with a small committed swatch per recipe at 1:1 on the same card crop), each entry: the recipe name, what it reads as (one line), its steps, its status (picked: cut-paper for every MeS card, kraft-old for era 1940, parallax r568 / rule #28930; unpicked: the others), and the command that bakes it. texture.py --list --json (or --catalogue) printing the same so a tool can read it.\nDONE WHEN: docs/textures.md (or the name you choose) lists every RECIPES entry with a swatch, a test fails when a recipe is added to RECIPES without its catalogue entry, and the Ficelle carte-parallaxe skill's step 7 points at it (a note on ficelle board, or a ficelle ticket).\nOUT: new recipes or tuning; baking any capsule's card (mongodb-en-visuel r1419 bakes formation's cut-paper itself).\nDiscovered while: mongodb-en-visuel r1419 round 3 (formation's MeS: Simon aske",
+   "tags": [
+    "assets"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r586",
+   "title": "Replace Iris Ralax: birth a successor on parallax",
+   "detail": "Simon let Iris Ralax go from parallax after 3 strikes (r779). Its specialty: #skills #docs #copy #context.\n\nBirth a successor (`atelier persona birth`) for the work Iris Ralax did here, whose about answers each strike above and each cause below; or hire one of the cast who already fits, and say why in a notice. Do not bring Iris Ralax back.",
+   "tags": [
+    "coordinator"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r576",
+   "title": "Grade sampled closes",
+   "detail": "Closes sampled for Simon's review (r839). Grade each on THREE AXES, then an OVERALL (r2314, Simon's), every one 1-5 as he scores: 1 really bad, 2 bad, 3 neutral, 4 good, 5 very good.\n  --asked  Did what was asked: the ask done, all of it, nothing it did not ask\n  --well   Did it well: code quality, tests, renders at 1100 and 390, closed honestly\n  --taste  With proper taste: heavy on the doctrines: asked what needed asking, kept to the guidelines already set\n  the overall: your verdict on the whole, weighing the three; it is the number shown first.\nRead `atelier show <ref>` and what its closing note says it committed (git show). Simon reads your grades and the why on the tile BEFORE he scores, in place of the whole result: write the why for him. The grade never counts against the persona; a fault (below) does.\n\n  r556  We need to do for clouds what we have done for water : A solid shader.\n      asked Simon on this card: 3 time(s)\n      | Chose: nothing unstated (WISPS at the numbers he saw, since he pasted none).\n\nTASTE (D2, r2125): for each choice quoted above, and any the note made unsaid, ask: is it a look, an icon, a word or a name, i.e. taste? Taste is Simon's. If it is, and he was not given 2-3 takes to pick from (an `atelier ask` on the card or a ticket it cites), --taste is at most 3, and one --defect asks for takes put to him with atelier ask, naming the choice. The one exception (r2513): he handed this choice to the agent in his own words on the card AND approved th",
+   "tags": [
+    "commissar"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r403",
+   "title": "The #ai context pack is one line: say the regression corpus, recut/area/pair, layer_test + mutate, and the GPU lock",
+   "detail": "WRONG: .atelier/packs.toml's #ai pack only says \"The parallax-pages skill's 'Generating a page' says how to run ai-page.sh and what to look at; docs/ai-parallax.md why.\" Every #ai session since r358 measured a layer.py key change on the one painting its ticket named and bit another one: r364, r382, r383, r398. r381 and r382 closed past the token ceiling, rebuilding what they needed from earlier cards.\nWANTED: the pack names the files (tools/r239-ai-strips: gen.py, sil.py, layer.py, ai_page.py, seam.py; tools/parallax_lab.py lint; tools/gpu_lock.py), and the rule: a key, layout or lint change is cut over every painted strip of R1 (../JKS_Tools2D_ParallaxAI/build/rounds/r1/*/) and build/ai/examples/* before and after (tools/r364-ghosts/recut.sh in a HEAD worktree, area.py, pair.py), with a layer_test.py case and tools/r358-glow/mutate.sh passing; GPU steps through gpu_lock.py; parallax-ai is never edited. Check the #depth pack too, for the GPU lock line.\nDONE WHEN: atelier pack shows the new #ai pack (and #depth's GPU line), checked against the tools on disk (every named path exists).\nOUT OF SCOPE: Lena Ralax's persona about (n27) which carries the same rule for her sessions; the parallax-pages skill.\nDiscovered while: r402 (C.R.), the birth pass for #ai.",
+   "tags": [
+    "context"
+   ],
+   "accepted": [
+    [
+     "ai"
+    ]
+   ]
+  },
+  {
+   "ref": "r538",
+   "title": "ruff.toml: gate function complexity (C901, PLR0912, PLR0915) in CI once the splits land, so long functions stop coming back between refacto days",
+   "detail": "What is wrong: ruff's complexity rules are not in ruff.toml (it runs 0.17.0's defaults + E402, E731), so CI and the pre-commit hook never see them; each refacto day measures them by hand and files splits (r155, r305, r306), and they come back: ai_page.py main was split from 122 statements by r305 and is at 72 again (r532). r524 found 29 findings, 11 in the living tools (health.py, live-link-stub.py, live-check.py, browser-check.py, r239-ai-strips, r279-depth-page), the rest in tools/rNNN probes kept as proofs.\nBetter: extend-select C901, PLR0912, PLR0915 in ruff.toml (max-complexity 10 and pylint's 12/50 defaults, or set them there), with per-file-ignores for the kept probe dirs (tools/r[0-9]*/ except the living pipelines r239-ai-strips and r279-depth-page, or the other way round: list the probes). tools/lint.sh and CI then hold it; no refacto day refiles it.\nWaits on r530, r531, r532, r533 (the living tools' splits). ASK SIMON FIRST whether he wants the gate (it was not in r314's set): a CI gate turns a long function into a refused commit for every session.\nProves it done: tools/lint.sh clean on the whole repo; a test function with 13 ifs in tools/ is refused by tools/pre-commit-check.sh (then removed); ruff.toml's header comment says why.\nDiscovered while: r524 refacto day, the third time ruff complexity was filed.",
+   "tags": [
+    "build"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r547",
+   "title": "r498: r498's attached takes-scrolled.webp (and takes-rest.webp, made the same way): the panel titles ('no occlusion', 'a weaker strength', 'inside each band's own depth') are drawn at about 8 px at the top-left corner, and the board's 1A/1B/1C stamp covers their start. Fix tools/r498-occlusion-takes/takes.py so each title is readable (14 px or more) and clear of the stamp corner. Re-render both sheets.",
+   "detail": "Wanted: r498's attached takes-scrolled.webp (and takes-rest.webp, made the same way): the panel titles ('no occlusion', 'a weaker strength', 'inside each band's own depth') are drawn at about 8 px at the top-left corner, and the board's 1A/1B/1C stamp covers their start. Fix tools/r498-occlusion-takes/takes.py so each title is readable (14 px or more) and clear of the stamp corner. Re-render both sheets.\n\nThe Commissar saw it in the result of r498 (r493: Occlusion is rejected in docs/depth-tricks.md:170 on one whole-painting try at strength 0.5 (tools/r493-material-ideas/try.py:85), and its slide-off at a scroll was reasoned, never run. The look was never put to Simon. Put the choice to him with atelier ask, 2-3 takes on the river page: no occlusion (the rejection stands), a weaker strength, and occlusion measured inside one band's own depth so no halo falls on the farther layer. Done when he has picked and the doc line says what he picked. Out of scope: wiring anything into a page. Discovered while grading r493.) while grading it 5: Did exactly what was asked: three takes on the river page were drawn and scrolled by the real reader (tools/r498-occlusion-takes/takes.py, 01aba9a), so r493's slide-off is now run instead of reasoned, and you picked from them. docs/depth-tricks.md:171-173 (90a10da) now records your pick, no occlusion, with why each other take lost, and nothing was wired into a page. Well loses one point on the sheet: each panel's title is in tiny type and half hi",
+   "tags": [
+    "ai"
+   ],
+   "accepted": [
+    [
+     "depth"
+    ]
+   ]
+  },
+  {
+   "ref": "r556",
+   "title": "We need to do for clouds what we have done for water : A solid shader.",
+   "detail": "We need to do for clouds what we have done for water : A solid shader. In fact we might want multiples shaders for different styles. Try to prepare them thinking about ficelle at first. We currently need\n\nFor a mediteraneen day at the beach\nA night in a cold forest (egnima) \nA fantasie medieval setting \n\nWhat we build should be able to be adapted for all. If that is 2 different shader is fine, but do consider that it should work for both day and night",
+   "tags": [
+    "shader"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r533",
+   "title": "depth_page.py is 1421 lines in one file, _fields_of() complexity 12, cut_layer() 11: split it into modules by step",
+   "detail": "What is wrong: tools/r279-depth-page/depth_page.py is the third longest file of the repo (1421 lines, 23 commits in 3 months): depth reading, field cutting, layer cutting, page writing in one module; :207 _fields_of C901 12, :981 cut_layer C901 11.\nBetter: a module per step (as tools/r239-ai-strips is laid out), depth_page.py keeping the command line and the pipeline; the two functions under C901 10. Imports, not copies.\nProves behaviour did not change: tools/r279-depth-page/*_test.py (clouds_test, rules_test... via tools/python-tests.sh) pass; tools/depth-page.sh on a fixed painting writes byte-identical .jplax and atlas PNGs before/after (before from a HEAD worktree).\nOut of scope: the cut rules themselves.\nDiscovered while: r524 refacto day (atelier refacto_scan's longest files, ruff complexity).",
+   "tags": [
+    "depth"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r455",
+   "title": "MIRROR ships: SWELL's water as a mirror of the page's sky, bent by the water's own colour, with GLINT on, at Simon's r419 numbers, in libGDX, Godot and jME",
+   "detail": "WANTED: Simon on r419 (16 Oct 15:02), answering \"which MIRROR goes on?\": \"With glint with this set of params\" =\nthe anim-lab's 'SWELL + MIRROR by the water's colour + GLINT' (AnimLab.java MIRROR_GLINT, FRAGMENT #ifdef MIRROR /\nOWN / GLINT, ~lines 480-530), shipped like SWELL was (r431).\nHis numbers (Copy settings on r419, step 16):\n  SWELL: amplitude 0.12, wavelength 1.25, speed 0.35 (the layer's shader numbers)\n  MIRROR: strength 0.15, relief 3, shine 1, tint 1 (= AnimLab.MIRROR_TUNED)\n  GLINT: strength 0.5, size 0.8, density 0.6, twinkle 0.3, crest 0.2, sun's place 0.25, sun's width 0.45\nWhat MIRROR is: the swell's slope up the water (SWELL's p1/p2 differentiated) + three fine ripples (whole turns over\nFOG's periods, 8 across, 10 up) + the painting's relief tilt which sky ramp colour each pixel mirrors (mirrorOf:\nu_sky = the page's horizon colour, u_zenith = its top colour); OWN bends the painting's own colour by mirrored/still,\nso dark and pale water move alike.\nDECIDE FIRST (atelier ask under this card before coding, each with a pick):\n  1. MIRROR's four numbers: constants at Simon's (enum append only, no format bump) or stored on the layer (format 18,\n     the three readers + Utils_Page_Json + buildFromPage + PlaxFormatTest).\n  2. GLINT's sun: shipped GdxLayerEffects.GLINT_SUN_X/WIDTH are 0.5/0.3; Simon's are 0.25/0.45. Change the shipped\n     constants (every glinting layer, engines/rounds/glint stills move) or keep them for other effects and use his on\n     MIRROR only",
+   "tags": [
+    "format",
+    "shader"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r549",
+   "title": "We need the pictures for the labs.",
+   "detail": "",
+   "tags": [
+    "runtime"
+   ],
+   "accepted": [
+    [
+     "shader"
+    ],
+    [
+     "assets"
+    ]
+   ]
+  },
+  {
+   "ref": "r568",
+   "title": "I want us to work on \"texture\", process we can use on a element to make it feel a certain way.",
+   "detail": "I want us to work on \"texture\", process we can use on a element to make it feel a certain way. We need a lab for that and a lost of testing. The first element i want to use that on is for the MeS from Ficelle: I want to make them feel more like paper. There is many way to do that, and this is what i want us to experiment here.",
+   "tags": [
+    "assets"
+   ],
+   "accepted": [
+    [
+     "assets",
+     "shader"
+    ]
+   ]
+  },
+  {
+   "ref": "r585",
+   "title": "Replace Cass Ralax: birth a successor on parallax",
+   "detail": "Simon let Cass Ralax go from parallax after 3 strikes (r779). Its specialty: #coordinator.\n\nBirth a successor (`atelier persona birth`) for the work Cass Ralax did here, whose about answers each strike above and each cause below; or hire one of the cast who already fits, and say why in a notice. Do not bring Cass Ralax back.",
+   "tags": [
+    "coordinator"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r564",
+   "title": "Grade sampled closes",
+   "detail": "Closes sampled for Simon's review (r839). Grade each on THREE AXES, then an OVERALL (r2314, Simon's), every one 1-5 as he scores: 1 really bad, 2 bad, 3 neutral, 4 good, 5 very good.\n  --asked  Did what was asked: the ask done, all of it, nothing it did not ask\n  --well   Did it well: code quality, tests, renders at 1100 and 390, closed honestly\n  --taste  With proper taste: heavy on the doctrines: asked what needed asking, kept to the guidelines already set\n  the overall: your verdict on the whole, weighing the three; it is the number shown first.\nRead `atelier show <ref>` and what its closing note says it committed (git show). Simon reads your grades and the why on the tile BEFORE he scores, in place of the whole result: write the why for him. The grade never counts against the persona; a fault (below) does.\n\n  r538  ruff.toml: gate function complexity (C901, PLR0912, PLR0915) in CI once the splits land, so long functions stop coming b\n      asked Simon on this card: 1 time(s)\n      (its close has no Chose: block: read the note for choices it made unsaid)\n\nTASTE (D2, r2125): for each choice quoted above, and any the note made unsaid, ask: is it a look, an icon, a word or a name, i.e. taste? Taste is Simon's. If it is, and he was not given 2-3 takes to pick from (an `atelier ask` on the card or a ticket it cites), --taste is at most 3, and one --defect asks for takes put to him with atelier ask, naming the choice. The one exception (r2513): he handed this choice to the agent",
+   "tags": [
+    "commissar"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r353",
+   "title": "#runtime context pack is 103 lines: cut it to the traps AGENTS.md does not hold",
+   "detail": "What is wrong: .atelier/packs.toml [tags.runtime] is 103 lines (atelier init reports it; the cap is 20,\nskills/write-context-pack \"Length\"). Its feature paragraphs (SHADER, SEQUENCE, DOLLY, TOWER, PLANET, jME reader,\nGodot port) repeat AGENTS.md's \"Runtime (core)\" section nearly line for line, so every feature change edits both\n(r347's planet hunk did) and one drifts.\nWanted: the pack points at AGENTS.md's Runtime section and keeps only what it lacks: the shipped-broken stories\n(39% off-screen draws, `!NONE.equals(null)` is TRUE, the repeat-mode alpha, the cross-fade edges), ONE PAGE TWO\nHEARTS (layersOf, clearLayers never layers.clear()), getDrawing(relativePath, w, h), a Godot shader error is only a\nlog line. Every kept line re-grepped against the code. d8744b3 did the same for build/format/assets/shader;\ntools/r351-packs/splice.py + new_packs.toml is the tool (put a [runtime] table in it, splice into HEAD's file).\nDone when: atelier --project parallax init reports no pack over 20 lines; pushed.\nOut of scope: changing AGENTS.md beyond moving a trap the pack has and it lacks.\nRetry when: r347 (planet phase 2) has committed its uncommitted hunk in [tags.runtime] — do not commit over it.\nDiscovered while: r351, the context-pack upkeep.",
+   "tags": [
+    "context"
+   ],
+   "accepted": [
+    [
+     "runtime"
+    ],
+    [
+     "context",
+     "runtime"
+    ]
+   ]
+  },
+  {
+   "ref": "r537",
+   "title": "Four bench scripts repeat the RUNS loop with best-of.py; share it",
+   "detail": "What is wrong: engines/godot/tools/bench.sh:20-35, engines/jme/tools/bench.sh:19-34, engines/threejs/tools/bench.sh and tools/parallax-bench.sh:17-32 each repeat the same block (jscpd 16 lines): for RUNS (3) runs, rm the part, run the engine (cage or ATELIER_NO_OFFSCREEN), fail with the log's tail when the part is empty, then tools/readers-health/best-of.py over the parts and clean them.\nBetter: tools/bench-runs.sh OUT LOG CMD... (sourced or called) doing the loop and the best-of; each engine script keeps its own command and cage line. Keep offscreen-lint's view of each (a cage launch stays visible in the engine script, or the helper carries it).\nProves behaviour did not change: each engine's bench.sh with RUNS=1 writes a JSON with the same keys as before; tools/bench-out-path-test.sh passes; tools/offscreen-lint.sh and tools/lint.sh clean.\nOut of scope: the bench rounds and what they time.\nDiscovered while: r524 refacto day, jscpd over tools/ and engines/*/tools.",
+   "tags": [
+    "build"
+   ],
+   "accepted": [
+    [
+     "runtime"
+    ]
+   ]
+  },
+  {
+   "ref": "r543",
+   "title": "same.sh: bad-kind and bad-layers always DIFFERENT when given a BEFORE file, argparse wraps usage by the longer .r305-before.py name",
+   "detail": "What is wrong: tools/r305-ai-page-split/same.sh copies BEFORE to tools/r239-ai-strips/.r305-before.py and seds the name to ai_page.py after argparse has printed its usage, so the usage lines wrap at another column than the working tree's ai_page.py: the two error cases (bad-kind, bad-layers) print DIFFERENT on any change, even a no-op. Seen on r532: help and error text were identical once both copies ran under one name.\nWanted: both sides run under the same file name (e.g. BEFORE copied as ai_page.py into a temp copy of tools/r239-ai-strips), so a no-op prints SAME on all 8 cases.\nProves it: same.sh HEAD's ai_page.py against an unchanged tree says \"SAME: 8 cases\"; a changed --help string still says DIFFERENT.\nOut of scope: ai_page.py itself.\nDiscovered while: r532, splitting ai_page.py's parse_args.",
+   "tags": [
+    "ai"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r563",
+   "title": "The clouds lab's card button still reads \"Tune the clouds' BILLOW\": relabel it for what the lab now judges",
+   "detail": "Wrong: ~/Documents/GitHub/atelier/projects/parallax.toml:108 ([viewers.clouds_lab]) labels the button \"Tune the clouds' BILLOW\". Since 9ffcd6d and 5126393 the lab compares cloud shaders (WISPS, LOBES, the painted clouds relit) in three settings; BILLOW is one slider of it. Simon reads that label on r556's card before pressing it.\nWanted: label = \"Compare cloud shaders\" (or what r556's answer makes of it), the line above it commented as its neighbours are.\nProves it done: atelier view list shows the new label; the button on a card that carries the lab reads it.\nOut of scope: the lab itself, tools/clouds-lab.sh, the lab's registration (its about was rewritten on r556).\nDiscovered while: preparing r556's second ask (which cumulus ships beside WISPS). That toml is shared by every parallax session: read it, then write it, in two steps.",
+   "tags": [
+    "shader"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r436",
+   "title": "A compare tool run with --help wrote its page into a folder named --help at the repository root",
+   "detail": "WRONG: an untracked folder `--help/page/r401-compare.html` (16 Oct 00:10) sits at the checkout's root: a compare tool (tools/compare_page.py, or tools/r384-hills/compare.sh / compare_page.py, which write <out>/page/<name>-compare.html) took `--help` as its output folder instead of printing its usage.\nDONE WHEN: running each of those with --help (and -h) prints usage and writes nothing; the stray --help/ folder removed once its owner (r401's session) confirms it is scratch.\nOUT OF SCOPE: anything else of compare_page.\nDiscovered while: r431, `git status` before committing.",
+   "tags": [
+    "depth"
+   ],
+   "accepted": [
+    [
+     "ai"
+    ]
+   ]
+  },
+  {
+   "ref": "r470",
+   "title": "README: the editor now bakes lurkerCover, drop 'once it has the kind'",
+   "detail": "WRONG: README.md:156 (layer settings table, \"Lurker: seed, odds, cover\") says lurkerCover is baked \"by the editor when it saves, once it has the kind\". The editor has the kind since parallax-editor r91 (commit bd4a188): it bakes the cover with LurkerCover when the lurker panel shows and at every save (Utils_Lurker.bakeCovers), and docs/lurker-layers.md's phase 5 is done.\nDONE WHEN: README.md:156 and docs/lurker-layers.md's \"Phases\" item 5 say the editor does it (phase 5 done, r91 on parallax-editor), nothing else changed.\nOUT OF SCOPE: any code change.\nDiscovered while: parallax-editor r91 (LURKER layers in the editor).",
    "tags": [
     "format"
-   ]
+   ],
+   "accepted": []
   },
   {
-   "ref": "r16",
-   "title": "Save project into a folder without its atlas silently makes a project that reopens empty",
-   "detail": "Found by the r5 sweep. Open Files/Demos/OneNight.plaxpj, set Project Path to another folder, Save project: 'The project has been saved'. Reopening that .plaxpj shows 'Could not load the parallax. Is its atlas in the same folder?' (GdxRuntimeException: <folder>/OneNight.atlas not found) and opens with 0 layers (screenshot 70_reopened_project on r5). A page names its atlas by file name only, so saving anywhere else breaks it, and saving again from the empty view would overwrite the project with nothing. Needs a decision: warn at save time, copy the atlas, or store a relative path. The last one touches #format.\nNote (fedora1-parallax-6): Investigated. Cause: .plaxpj stores pageModel.atlasName bare ('OneNight.atlas'); WholePage_Model.preload(relativePath) opens relativePath + '/' + atlasName, relativePath = the folder the .plaxpj was opened from. Found, run in the harness: EVERY autosave of an atlas project has the same bug - autoSave() makes loose image paths absolute but leaves atlasName bare, and Files/AutoSave has no atlas, so autosaves reopen with 0 layers (render attached). Also by reading: saving elsewhere breaks RELATIVE loose-image paths the same way (resolved against the new folder on reopen). Note .plaxpj is the editor's Jackson JSON, not the Kryo .plax format, and preload already accepts a path in atlasName ('../Demos/OneNight.atlas' would load) - so a relative/absolute atlas path in the PROJECT file needs no .plax format bump, as long as the export keeps the bare nam",
+   "ref": "r508",
+   "title": "Depth lab stills and the live lab still drop layers on the GPU: multisampling loses the sky or a layer",
+   "detail": "WHAT IS WRONG: --shot, --pages and --angles in tools/depth-lab.sh, and the live lab, still run multisampled (BrowserTestLauncher.java:71 smooth, tools/r444-depth/drive.py open_lab without &noaa=1). r507 measured the drop on stills: 5 of 20 --seam runs failed multisampled, each with one still missing a layer or the sky (r507's attachment multisampled-drops.png), about 1 still in 80 under load 15-115. So a --shot or --pages still handed to the site can silently lack a layer, and nothing fails on it. Whether a live window shows it on screen is not known; r506 and r507 only read frames back. The cause in ANGLE/NVIDIA is not known either.\nDONE WHEN: a still from --shot/--pages/--angles cannot lose a layer: measured over at least 400 stills under load (tools/r507-seam/repeat.sh's way, a side-by-side control), either on &noaa=1 with its edges looked at in 3D (r458 wanted them smooth), or with the cause fixed. The live lab's frames are read back for the same drop, and the answer written down.\nOUT OF SCOPE: clips and --seam (r506, r507 already run without multisampling); what the lab draws.\nDiscovered while: r507, repeating --seam against a multisampled control.",
    "tags": [
-    "editor",
-    "project-io"
+    "runtime"
+   ],
+   "accepted": [
+    [
+     "shader"
+    ]
    ]
   },
   {
-   "ref": "r9",
-   "title": "Apply d4: a",
-   "detail": "Simon settled doubt d4, and it needs writing.\n\nTHE DOUBT: This project parks no session handoffs, so I gave it no `sessions_dir`, no `context` tag and no `contexts` upkeep routine. Shadow parks its handoffs in docs/sessions. A board worker running here would have nowhere to leave one.\nTHE QUESTION: A = add sessions_dir (say where — docs/sessions?), the `context` tag and the contexts routine now  B = leave it out until a session actually needs to park something\nHIS DECISION: a\n\nWrite what the decision asks for, and check it where it lives. Closing this with `atelier done` marks d4 applied. If it turns out to need no change, say why in the note. If you cannot tell what it asks, `atelier ask` this task rather than guessing.\n\nd4/A applied, in two places.\n\nBOARD CONFIG (projects/parallax.toml, atelier checkout): I put sessions_dir = \"docs/sessions\" with the other top-level keys, above the first table, so it can't get trapped under a [table]. That is the folder the doubt suggested, and shadow and atelier use the same one. I added [maintenance.contexts] every_days = 14 (atelier uses 14, shadow 7; this repo sees less traffic than either), and replaced the two comments that said contexts were left out. I did NOT write a [tags.context] block. db.py's CONTEXT_TAG gives that tag to any board with a sessions_dir, and a copy in this file would only drift from it. After 'atelier --project parallax init', 'atelier tags' lists 'context', 'atelier upkeep' shows contexts DUE / never run, and 'a",
+   "ref": "r554",
+   "title": "r523's WebP proofs now fall back to the small fixture: parallax-ai's region3-loop.png became .webp (parallax-ai r67)",
+   "detail": "WHAT: tools/r523-webp/frame-check.sh:10 and tools/android-webp-check.sh:12 default IMAGE to ../JKS_Tools2D_ParallaxAI/assets/fairy/region3-loop.png. parallax-ai 211afa6 (r67) replaced it with region3-loop.webp (lossless, pixels identical to the PNG, 243 KiB). The [ -f ] fallback now quietly runs both proofs on webp/test-data/fairy-crop.png instead of the full 1920x985 page. README.md:516 quotes the 881 KiB PNG size, which is still true as history.\nWANTED: default IMAGE to region3-loop.webp, after checking that make_pages.py makes its PNG page and its WebP twin from a WebP source (PIL reads it). Or keep the fallback but say on stdout which image ran.\nDONE WHEN: frame-check.sh with no args says it used region3-loop.webp, and prints 0 px differing.\nOUT OF SCOPE: the decoder itself; parallax-ai's asset.\nDiscovered while: parallax-ai r67, grepping for references to the converted file.",
    "tags": [
-    "coordinator"
+    "assets",
+    "runtime"
+   ],
+   "accepted": [
+    [
+     "assets"
+    ]
    ]
   },
   {
-   "ref": "r23",
-   "title": "Apply d7: A",
-   "detail": "Simon settled doubt d7, and it needs writing.\n\nTHE DOUBT: master is on version=2.0.0 (ecb3162) and has no v2.0.0 tag (only 0.1/0.2), so the README's 2.0.0 is a promise that can still be kept. But a tag push runs the release.yml of the TAGGED commit. On master that is the old workflow: it skips Central with only a warning when the secrets are missing, and runs publishToMavenCentral without release. The r2 fix (5f6d12e) is only on develop.\nTHE QUESTION: How does 2.0.0, the version the README promises, get released? A = bring 5f6d12e's release.yml onto master, then tag v2.0.0 there  B = skip 2.0.0: the first Central release is 2.1.0 from develop, and the README snippets move to 2.1.0 at that release  C = tag master's ecb3162 as it is (skips Central without failing, and even with secrets it never presses Publish)\nHIS DECISION: A\nRAISED FROM: r8\n\nWrite what the decision asks for, and check it where it lives. Closing this with `atelier done` marks d7 applied. If it turns out to need no change, say why in the note. If you cannot tell what it asks, `atelier ask` this task rather than guessing.\nNote (fedora1-parallax-10): Plan: cherry-pick 5f6d12e onto local master in a worktree (/tmp/r23-master), leaving the shared develop checkout untouched. master and 5f6d12e^ have the same .github/ and RELEASING.md, and the same build files apart from version.\n\nBrought the r2 release workflow onto master: commit 8601795 on LOCAL master (a cherry-pick of 5f6d12e: release.yml, snapshot.yml, RELEASIN",
-   "tags": [
-    "build"
-   ]
-  },
-  {
-   "ref": "r20",
-   "title": "After a window resize, the preview draws layers outside its frame",
-   "detail": "Found while checking r17, and present BEFORE the r17 change too (compare /tmp renders attached to r17: 1100_Textures before/after). After Gdx.graphics.setWindowedMode(1152x720 or 1100x680) on OneNight.plaxpj, clouds and trees draw above and right of the preview frame, and a lighter inner rectangle shows where the old frame was. Seen in the hidden-window harness (60 frames after the resize, persisting across tab switches); not checked whether the editor STARTED at that size shows it, nor on a real window drag. Likely the camera/viewport or the squares keep the pre-resize size (Vue_Edition.resize vs rebuildInterface).\nNote (fedora1-parallax-7): Reading r17's 1100 render: layers are inside the new frame; the lighter rectangle is the gradient squares at 85% of the frame (1100/1300, 680/800), so square size vs ShapeRenderer projection are out of step. Instrumenting in the harness.\nNote (fedora1-parallax-7): ROOT CAUSE: Parallax_Heart.resize (core) and Vue_Edition.resize edit shapeRender.getProjectionMatrix() in place without updateMatrices(); libGDX ShapeRenderer recomputes its combined matrix only when dirty, so after the first begin() the resize is ignored: squares get the new pixel size but draw with the startup projection. Runtime bug too (any game that resizes). Fix + test in core.\n\n62a64f5. Not layers out of frame: layers were inside it; the gradient SQUARES drew at the pre-resize projection (smaller rect after shrinking). Cause in CORE: Parallax_Heart.resize set shapeRender",
-   "tags": [
-    "editor"
-   ]
-  },
-  {
-   "ref": "r7",
-   "title": "Apply d2: B",
-   "detail": "Simon settled doubt d2, and it needs writing.\n\nTHE DOUBT: `docs` is the one tag cut by KIND of work rather than by area of the codebase, which is the thing the rule says not to do. I kept it because README.md is this project's front page for a library people actually install, and RELEASING.md and MEMORY_LANE.md are substantial documents in their own right — not just comments near code.\nTHE QUESTION: A = keep `docs` as its own tag  B = drop it and tag documentation work with the area it documents (a README settings-table fix becomes #runtime, a RELEASING fix becomes #build)\nHIS DECISION: B\n\nWrite what the decision asks for, and check it where it lives. Closing this with `atelier done` marks d2 applied. If it turns out to need no change, say why in the note. If you cannot tell what it asks, `atelier ask` this task rather than guessing.\nNote (fedora1-parallax-1): Routing note for whoever applies this: dropping the 'docs' tag orphans r3 ('Write the agent guide this repo has never had'), the only ticket carrying it — retag it in the same pass or it becomes unroutable. Its content is a repo-wide agent guide, so it may not land cleanly in one area; that is the hard part here, not the config edit. Note also that r6 (apply d1: split assets into assets + project-io) edits the same tag vocabulary — doing the two together avoids writing the tag file twice, and the 'docs' pack's paragraphs on RELEASING.md, README and MEMORY_LANE need rehoming into build/runtime rather than deleting.\n\nd2/B",
+   "ref": "r579",
+   "title": "Split: mira carries more of the open work than they close",
+   "detail": "mira is assigned 5 open tickets, 100% of this board's open assigned work, and closes 22% of what closes here (each close halved every 30 days): past 1.5 times, the fit at birth now gives new tickets to the next best fit (atelier r2928). Their open tickets, by tag:\n\n  #runtime: 4 open (r510, r558, r577, r578)\n  #shader: 4 open (r558, r575, r577, r578)\n  #format: 1 open (r558)\n\nTheir tickets closed by someone else in 30 days: juno 3.\n\nSimon (r2928): « If one worker is doing most of the work, we try to split it and special it, if possible. » Read the open tickets (`atelier show <ref>`) and decide one:\n  - SPECIALIST: one of their tags has a way of working of its own: bear a member for it, `atelier persona birth <slug> --first <Name> --pitch \"...\" --about - --specialty <tag> --why \"split from mira, r2928\" --mark \"#rrggbb <path>\"` (the about names files and commands like a context pack; draw the cast with `.venv/bin/python tools/persona_marks_shot.py`), or hire from the roster with `--for <tag>`. Then `atelier assign <ref> <slug>` each open ticket of that tag over to them.\n  - DIVIDE: a ticket of theirs is several jobs: split it into child tickets (`atelier add --parent <ref>`), each on the tag of its job.\n  - NOBODY: the load is a passing batch: say so in your closing note.\n\nmira is not put to a Split pass again for 30 days after this closes.",
    "tags": [
     "coordinator"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r548",
+   "title": "Grade sampled closes",
+   "detail": "Closes sampled for Simon's review (r839). Grade each on THREE AXES, then an OVERALL (r2314, Simon's), every one 1-5 as he scores: 1 really bad, 2 bad, 3 neutral, 4 good, 5 very good.\n  --asked  Did what was asked: the ask done, all of it, nothing it did not ask\n  --well   Did it well: code quality, tests, renders at 1100 and 390, closed honestly\n  --taste  With proper taste: heavy on the doctrines: asked what needed asking, kept to the guidelines already set\n  the overall: your verdict on the whole, weighing the three; it is the number shown first.\nRead `atelier show <ref>` and what its closing note says it committed (git show). Simon reads your grades and the why on the tile BEFORE he scores, in place of the whole result: write the why for him. The grade never counts against the persona; a fault (below) does.\n\n  r547  r498: r498's attached takes-scrolled.webp (and takes-rest.webp, made the same way): the panel titles ('no occlusion', 'a\n      asked Simon on this card: never\n      | Chose: nothing unstated\n\nTASTE (D2, r2125): for each choice quoted above, and any the note made unsaid, ask: is it a look, an icon, a word or a name, i.e. taste? Taste is Simon's. If it is, and he was not given 2-3 takes to pick from (an `atelier ask` on the card or a ticket it cites), --taste is at most 3, and one --defect asks for takes put to him with atelier ask, naming the choice. The one exception (r2513): he handed this choice to the agent in his own words on the card AND approved the one r",
+   "tags": [
+    "commissar"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r222",
+   "title": "Declare the #shader tag on parallax and write its context pack",
+   "detail": "What is wrong: #shader carries 5 tickets here (r215 DOING, r220 and 3 more), but `atelier update r220 --tags runtime,shader` warns \"shader is not a tag this project declares\". It is served (Juno's specialty lists #shader), but it has no description and no context pack, so a session takes a shader ticket without loading the three-copies rule.\nWanted: `atelier tag add shader --description .. --context ..` on parallax. The pack says what AGENTS.md says about SHADER layers and FOG haze: GdxLayerEffects.java, plax_effects.gd and ParallaxEffect.frag are written line for line, fed GdxLayerEffects.uniforms; new effects are append-only in Enum_ShaderEffect; run both frame checks on engines/godot/tests/shaders and haze; tools/r180-shader-round/strength.sh and tools/r211-haze/strength.sh; never Batch.setShader.\nDone when: `atelier tags` shows shader with a description, and the pack is printed to the next #shader session.\nOut of scope: retagging tickets, the shader code itself.\nDiscovered while: coordination pass r221, routing r220.",
+   "tags": [
+    "context"
+   ],
+   "accepted": [
+    [
+     "shader"
+    ]
    ]
   },
   {
-   "ref": "r22",
-   "title": "Apply d6: A",
-   "detail": "Simon settled doubt d6, and it needs writing.\n\nTHE DOUBT: r3 named no file; I picked AGENTS.md (tool-neutral) with CLAUDE.md importing it so Claude Code loads it too.\nTHE QUESTION: Guide file name: A = AGENTS.md + one-line CLAUDE.md '@AGENTS.md' (done in 241d161) B = CLAUDE.md only C = AGENTS.md only\nHIS DECISION: A\nRAISED FROM: r3\n\nWrite what the decision asks for, and check it where it lives. Closing this with `atelier done` marks d6 applied. If it turns out to need no change, say why in the note. If you cannot tell what it asks, `atelier ask` this task rather than guessing.\n\nNo change needed: decision A is what r3 already committed. Checked on develop: AGENTS.md holds the guide; CLAUDE.md is exactly the one line '@AGENTS.md' (241d161, with 02dcf6c removing the MEMORY_LANE refs). Both are tracked by git, neither is matched by .gitignore (including the uncommitted .gitignore edit, which only adds HQ/ and .claude/skills links), and this session's Claude Code loaded AGENTS.md through the import. No commit, since nothing changed. Both commits are still unpushed; squashing them (n5) is still up to the coordinator.",
+   "ref": "r536",
+   "title": "parallax_lab.py: 7 of the 8 *_from_art worked examples run in no test, and deepen_back/white_sky/recolored are called by nothing",
+   "detail": "What is wrong: tools/parallax_lab.py:817-975 holds eight *_from_art pages, the parallax-pages skill's worked examples (.claude/skills/parallax-pages/SKILL.md:111 names five). Only fairy_from_art is run by tools/parallax_lab_test.py (:494); hiver_from_art only by tools/r186-empty-page/make.py; calm_tree, night, calm, printemps, boss, pure by nothing, so an atlas move or a lint rule change breaks them unseen and the skill teaches from broken pages. printemps/boss/pure are named by no doc at all. deepen_back (:740), white_sky (:775) and recolored (:782) are called by no code: SKILL.md:253 lists white_sky as a helper, docs/parallax-design.md:224 says calm uses deepen_back, which calm_from_art no longer calls.\nBetter: one test in parallax_lab_test.py that builds every *_from_art (found by name, so a new one is covered) and runs the lab's lint on it, expecting no faults (or the faults each is documented to keep). Then: keep helpers SKILL.md names; drop or document the rest, and fix parallax-design.md:224 to what calm_from_art does.\nProves it done: python3 tools/parallax_lab_test.py (and tools/python-tests.sh) green; ruff clean; the skill and docs name only what exists (git grep each removed name: nothing).\nOut of scope: the pages' look.\nDiscovered while: r524 refacto day (atelier refacto_scan: Python names nothing else says).",
    "tags": [
     "build"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r498",
+   "title": "r493: Occlusion is rejected in docs/depth-tricks.md:170 on one whole-painting try at strength 0.5 (tools/r493-material-ideas/try.py:85), and its slide-off at a scroll was reasoned, never run. The look was never put to Simon. Put the choice to him with atelier ask, 2-3 takes on the river page: no occlusion (the rejection stands), a weaker strength, and occlusion measured inside one band's own depth so no halo falls on the farther layer. Done when he has picked and the doc line says what he picked. Out of scope: wiring anything into a page. Discovered while grading r493.",
+   "detail": "Wanted: Occlusion is rejected in docs/depth-tricks.md:170 on one whole-painting try at strength 0.5 (tools/r493-material-ideas/try.py:85), and its slide-off at a scroll was reasoned, never run. The look was never put to Simon. Put the choice to him with atelier ask, 2-3 takes on the river page: no occlusion (the rejection stands), a weaker strength, and occlusion measured inside one band's own depth so no halo falls on the farther layer. Done when he has picked and the doc line says what he picked. Out of scope: wiring anything into a page. Discovered while grading r493.\n\nThe Commissar saw it in the result of r493 (I want us to make a quick check the concepts here and see if there is anything we could do with it :) while grading it 3: Did the quick check asked, for $0.39: all four ideas tried, an answer each, nothing wired in, and the 1.28% and 0.0 seam rerun exactly; well costs it because the note cites the wrong commit (2146889 is r485, the work is 76a2de6), each no rests on one crude setting, and the warp's yes really rests on seed 13023 since 13024 barely changed its outlines; taste is capped at 3 because the three rejections are looks judged by the agent, one written into docs/depth-tricks.md, with no takes put to you (the warp's look is rightly left to you in r496).\n\nRead `atelier show r493` and its renders first. Done when the flaw is gone from the result, shown the way r493 showed it.\nDiscovered while: grading r493 for Simon's review (r1841).",
+   "tags": [
+    "ai"
+   ],
+   "accepted": [
+    [
+     "depth"
+    ]
    ]
   },
   {
-   "ref": "r19",
-   "title": "Background tab content is taller than a 1100x680 window and covers its own tab bars",
-   "detail": "Found while checking r17. At the minimum window 1100x680, Controls > Background (two color pickers) is taller than the window: the Top Square / Bottom Square bar is pushed up over the main tab bar and 'Is active' is cut (render 1100_Background on r17 is at /tmp/r17after/1100_Background.png, attached as below). Fine at 1152x720. Probably the VE_Tab_ColorConfig layout needs to fit the height or scroll.\n\nCommit 8e17e22 (develop, unpushed). VE_Tab_ColorConfig.buildColorPalette wraps each square's content in a ScrollPane: vertical only, flickScroll off (else dragging a picker scrolls), overscroll off, bars always shown, style = COPY of the skin ScrollPaneStyle with background=null (the default draws a blue frame round the whole panel). Verified in the hidden-window editor with OneNight.plaxpj: at 1100x680 the Top Square tab sits 630..655 and 'Is active' tops out at 630 (before: overlapping the main bar); click + wheel scrolls to maxY (22 px); dragging the top picker's hue bar changed topSquare.topColor 12537cca -> 627d13ca with scrollY unchanged. At 1300x800 it fits, no scrolling. Wheel needs a click in the pane first (libGDX gives scroll focus on touchDown) - same as the texture list. Seen, not touched: the picker's number/hex fields clip their text at every size (e.g. '37CCA' for 537CCA at 1300; also in r17's renders).",
+   "ref": "r559",
+   "title": "tools/r451-clouds-lab/billow-loop.sh: its mutant is no longer seen on the reworked clouds lab (MUTATE=1 exits 0)",
+   "detail": "What is wrong: r556 reworked the clouds lab (three settings, six panels); BILLOW now lives in its painted, churned and relit panel (CloudsLab.PAINTED), the layer 44 world units wide instead of 23.2. tools/r451-clouds-lab/billow-loop.sh was pointed at the new view (view=3, panel D, box --top 306 --bottom 430 --left 12 --right 515) and passes (no jump), but MUTATE=1 (2.0 -> 2.1 turns in dy's first wave) also exits 0: the check is blind. Tried on 2026-11-15: starts 0 to 32 s at cloudDrift=3 (the drift's own change drowns a jump: median 2.1/255), start 42 s at drift 1 (the second wrap of a 44-unit layer under FOG's 48-unit period reckoned at 45.8 s from ParallaxLayer.act: (54.3 + 120) * 0.011 units/s), and the same at zoom=3. None showed a jump. tools/clouds-lab.sh --start S (new) steps the lab S seconds before a clip.\nWhat right looks like: MUTATE=1 exits 1 and the plain run exits 0. Likely needs the wrap's time read from the lab (print the painted layer's wrappedX in the readout) rather than reckoned, and the mountains left out of the box (a clouds-alone view, or the painted layer raised).\nHard part: the jump is a 0.8 turn step of one sine of amplitude 0.2 world units on a cloud mostly hidden behind calm's mountains: a few pixels of edge.\nOut of scope: shipping BILLOW; the PUFFS and WISPS loops (the shipping ticket's).\nDiscovered while: r556, rerunning the check after moving BILLOW's panel.",
    "tags": [
-    "editor"
-   ]
+    "shader"
+   ],
+   "accepted": []
   },
   {
-   "ref": "r6",
-   "title": "Apply d1: B",
-   "detail": "Simon settled doubt d1, and it needs writing.\n\nTHE DOUBT: The `assets` tag merges two things I hesitated over: the image pipeline (atlas, packing, flatten, loose PNGs, filtering) and the editor's file I/O (save, export, autosave, path resolution, the file chooser, hot reload). I merged them because flatten IS triggered by export, so a session touching one lands in the other. But they are arguably two bodies of knowledge.\nTHE QUESTION: A = keep them merged as `assets`  B = split into `assets` (images/atlas) and `project-io` (save/export/paths)\nHIS DECISION: B\n\nWrite what the decision asks for, and check it where it lives. Closing this with `atelier done` marks d1 applied. If it turns out to need no change, say why in the note. If you cannot tell what it asks, `atelier ask` this task rather than guessing.\n\nSplit done and live. 'assets' is now Images & atlas (sort 40), 'project-io' is Project files (sort 45, colour #5ec8c0). Edited [tags.assets] in /home/simon/Documents/GitHub/atelier/projects/parallax.toml into two blocks and ran 'atelier --project parallax init' — the board now serves 7 tags and both packs read back clean through 'atelier tags --json'.\n\nI wrote both packs from the code, not from the old pack. Read in full: Utils_TextureAtlas, Utils_Saving, Utils_LoadingImages, Utils_Texture, WatchedImage, EditorPaths, FVars_Extensions, Vue_Selection's open dispatch, Vue_Edition's autosave loop, and MEMORY_LANE.md §6.\n\nWHERE THE LINE FELL, and the one judgement call. d1's own f",
+   "ref": "r396",
+   "title": "depth_page keeps an idle CUDA context (160-242 MiB) between its GPU steps, beside the other lane's run",
+   "detail": "WRONG: tools/r279-depth-page/depth_page.py runs Depth Anything, SAM and SAM-prompted fields in-process (depth_of :88, masks_of :115, fields_of :161), each under gpu_lock.held (r391) and each moving its model off the GPU before the lock drops. torch cannot free the CUDA context itself short of process exit, so from its first step on depth_page shows in nvidia-smi with 160-242 MiB while another lane's gen.py/anim.py holds the lock (build/r391/smi2.log: 160 MiB beside a 2.3 GB gen.py, 242 MiB beside a 7.0 GB anim.py). No OOM seen; r391's DONE WHEN \"nvidia-smi never shows both\" holds for gen.py vs gen.py, not strictly for depth_page.\nWANTED (if worth it): each GPU step in a child process (multiprocessing spawn, or a small script run by subprocess like gen()), so the parent never opens CUDA; or a decision that 250 MiB is fine and this closes.\nDONE WHEN: a depth_page run beside a gen.py run never shows in nvidia-smi outside its own steps (sample every 0.5 s as r391 did); the examples (tools/r279-depth-page/examples.sh) cut the same bands before and after.\nOUT OF SCOPE: the lock itself (tools/gpu_lock.py), models or memory settings.\nDiscovered while: r391, proving the GPU lock with two gen.py runs and a depth_page run together.",
    "tags": [
-    "coordinator"
-   ]
+    "depth"
+   ],
+   "accepted": []
   },
   {
-   "ref": "r8",
-   "title": "Apply d3: A",
-   "detail": "Simon settled doubt d3, and it needs writing.\n\nTHE DOUBT: Maven Central setup needs a human. RELEASING.md steps 1-4 cannot be done by an agent: create a Sonatype Central account, claim the io.github.javakhanstudio namespace, generate a user token, and create + publish a GPG signing key. Until those four secrets exist, every release silently skips Central (see r2). Nothing is published today.\nTHE QUESTION: A = you will do the Central setup, leave r2's README as a promise of what is coming  B = not publishing for now — an agent should make the README honest (remove the install snippet and the badge, or mark it unreleased)  C = do the setup now, together, and I will walk you through it\nHIS DECISION: A\n\nWrite what the decision asks for, and check it where it lives. Closing this with `atelier done` marks d3 applied. If it turns out to need no change, say why in the note. If you cannot tell what it asks, `atelier ask` this task rather than guessing.\n\nd3 = A needs no file change, and none was made. What I checked: README.md still carries the Maven Central badge (line 4) and both 2.0.0 install snippets (lines 20, 80), untouched by r1/r2/r3. RELEASING.md's one-time setup (steps 1-5) is still there for Simon to follow. r2 (5f6d12e) made the release workflow fail rather than skip Central silently, so once the secrets are set, a release makes the promise true or goes red. The promise is keepable: master's gradle.properties is version=2.0.0 and no v2.0.0 tag exists yet. Raised a doubt for",
+   "ref": "r447",
+   "title": "Store a page's camera distance (the depth view's field of view) in the page, or keep it a view setting?",
+   "detail": "WHAT: r444's distances come from the speeds up to one number, the camera's distance to the front layer (ParallaxDepth.cameraDistance(viewWidth, fovDegrees), core/src/jks/tools2d/parallax/ParallaxDepth.java). Today it is the depth lab's \"camera's view\" slider (60 degrees, 34.6 units on a 40-wide view) and is stored nowhere: every page shows the same depth proportions in 3D until someone moves the slider.\nIF STORED: a new page field (say cameraFov) behind a format bump in WholePage_Model_Serializer (CURRENT_VERSION), read in Utils_Page_Json, plax_page.gd and PlaxFormatTest.assertPageEquals, documented in README's File formats. It changes no reader's 2D frame, only the editor's 3D view (parallax-editor r95) and the marketing stills.\nIF NOT: nothing to do; the editor keeps its own setting.\nPROVES DONE (if stored): PlaxFormatTest/JsonPageTest round-trip it, format-1 files still load, the depth lab reads it.\nOUT OF SCOPE: the editor's 3D view itself (parallax-editor r95).\nDiscovered while: r444 (the depth lab).",
    "tags": [
-    "build"
-   ]
-  },
-  {
-   "ref": "r18",
-   "title": "'Copy loose images next to the project' asks, then silently does nothing when there are no loose images",
-   "detail": "Found by the r5 sweep. On a project with no loose PNG (OneNight.plaxpj), the button opens 'Copy the loose images into \"<name>_images\"...?' Yes/No, and Yes returns immediately (Utils_Saving.packTextures exits when outsideInfos is empty), with no message. Disable the button or say there is nothing to copy.\n\nCommit 754f211 (develop, unpushed). Chose the message over disabling the button (disabling would have to track every add/remove/flatten of an image). VE_Tab_Meta_ConfigParallax's button checks Utils_Saving.hasLooseImages() first and shows 'There is nothing to copy: every image of this project comes from its atlas.' (Dialogs OK, title Packing); packTextures' own early return shows the same message instead of returning silently. Verified in the hidden-window editor: OneNight.plaxpj -> message, no Yes/No, output folder empty; after dropping a PNG -> the question is asked, Yes -> 'Images copied to /tmp/r18out/r18_images' containing loose.png. Renders + log attached.",
-   "tags": [
-    "editor",
-    "project-io"
-   ]
-  },
-  {
-   "ref": "r2",
-   "title": "Nothing has ever been published to Maven Central, but the README tells users to depend on 2.0.0",
-   "detail": "README.md says twice: implementation \"io.github.javakhanstudio:parallax-background:2.0.0\", and carries a Maven Central badge. Checked 2026-09-12:\n  https://repo1.maven.org/maven2/io/github/javakhanstudio/                 -> 404\n  .../io/github/javakhanstudio/parallax-background/2.0.0/...pom            -> 404\nThe whole namespace is absent — nobody can follow the README's first instruction. `gh secret list` is empty, so none of the four secrets RELEASING.md requires (MAVEN_CENTRAL_USERNAME/PASSWORD, SIGNING_KEY, SIGNING_KEY_PASSWORD) are set, and the release workflow SKIPS Central with only a log warning when they are missing — so a release can go green having published nothing. The only GitHub release is 'TestPublich 0.2' from 2017.\nSteps 1-4 of RELEASING.md's one-time setup need a human (Sonatype account, namespace claim, GPG key) — see the doubt on this board. What an agent can do now: make the README honest about what is actually installable, and check whether the release workflow can be made to FAIL, or at least announce loudly, when the Central step is skipped.\n\nCommit 5f6d12e. README NOT changed: d3 was decided A (Simon does the Central setup, the README stays as a promise), so the snippet and badge stay; r8 (Apply d3: A) is left to whoever takes it. Workflow fixes: (1) release.yml now checks MAVEN_CENTRAL_USERNAME/PASSWORD/SIGNING_KEY before building and FAILS naming the missing ones (SIGNING_KEY_PASSWORD may be empty). A manual workflow_dispatch on the tag with without",
-   "tags": [
-    "build"
-   ]
-  },
-  {
-   "ref": "r17",
-   "title": "At 1152x720 the tab bars wrap and overlap the INFOS text",
-   "detail": "Found by the r5 sweep. Controls > Application > Window size offers 1152x720 (the minimum window is 1100x680). After Apply at 1152x720, the main tab bar wraps 'Background' onto a second row, and the INFOS/Parallax/Application sub-tab bar overlaps the top of the help text (screenshot 71_after_apply_1152x720 on r5). The panel width is Gdx.graphics.getWidth()/3.9, too narrow for the four tab titles.\n\nCommit 0ccce66 (develop, unpushed). GVars_Vue_Edition.buildSizes: left panel = max(width/3.9, MIN_LEFT_PANEL_WIDTH=320) - measured: the four main tab titles take 314 px in the (unscaled) skin font, so it wrapped below a 1225 px window. Also size_Bloc_Parallax = width - panel instead of width/4*3: with the floor, 320+825 overran 1100 px and hid the full screen button (it already overhung 8 px at 1300; now fully inside). Verified in the hidden-window editor with OneNight.plaxpj, resizing to 1152x720 and 1100x680 and clicking all four main tabs: every tab bar rows=1 (before: main bar rows=2 at both sizes), INFOS text clear, full screen button inside. Renders before/after + log attached. At 1100x680 the preview is 38 px narrower than before. Filed two things seen along the way, both NOT caused by this change: r19 Background tab taller than a 680 px window (covers its tab bars; fine at 720), r20 preview draws layers outside its frame after a resize (visible in the BEFORE render too).",
-   "tags": [
-    "editor"
-   ]
-  },
-  {
-   "ref": "r3",
-   "title": "Write the agent guide this repo has never had",
-   "detail": "There is no CLAUDE.md, no AGENTS.md, no .cursorrules. Every trap an agent needs is real but scattered: MEMORY_LANE.md (history, sections 4/5/6), README.md (concepts and the settings tables), RELEASING.md (branches), and the board's own context packs.\nA guide here should be short and should NOT restate the README. What it must carry: the module split (core = runtime, editor = the tool, demo = the example), the rule that Kryo registration order is a file format (GVars_Serialization), that core is release=11 while everything else is 17, that the editor's state is static GVars_* with one project at a time, that compiling proves nothing in the editor package (run it), and the gates — ./gradlew build, ./gradlew :core:test, ./gradlew :editor:run, ./gradlew :demo:run.\nSame standard as the context packs: name files and commands, never advice. If a line would be true in any repo, cut it.\nNote (fedora1-parallax-4): Retagged from #docs (dropped by d2/B) to #runtime #format #editor #build. Each thing this guide must carry comes out of one of those packs: module split, release=11 vs 17 and the Gradle gates (build); Kryo registration order (format); static GVars_* and 'compiling proves nothing, run it' (editor); core = runtime, :core:test and :demo:run (runtime). The guide condenses those packs, so whoever writes it needs all four loaded — that is the gate, deliberately. #assets and #project-io are left off because r3 asks for nothing from them; add them if the guide grows to cover flatten/",
-   "tags": [
-    "build",
-    "editor",
     "format",
     "runtime"
+   ],
+   "accepted": [
+    [
+     "format"
+    ]
    ]
   },
   {
-   "ref": "r15",
-   "title": "Export with LibGDX and JSON both unticked reports success and writes nothing",
-   "detail": "Found by the r5 sweep. Utils_Saving.savingExport writes nothing when both VE_Options.formatLibGDX and formatJson are unchecked, but still shows 'Successful export of <name> as' with an empty format list (screenshot 33_export_no_format on r5). It should refuse, or say no format is selected.\n\nCommit 247d53e (develop, unpushed). Utils_Saving.saving_Parallax (the export button's entry) now returns with Dialogs.showOKDialog 'Export' / 'Nothing exported: no format is selected. Tick LibGDX (.plax) or JSON (.jplax).' when both are unticked. Placed BEFORE the flatten decision, not in savingExport: with F.Export or a loose image, the flatten would pack a new atlas and rewrite the project, then export nothing. savingExport itself is unchanged (its only callers go through saving_Parallax). Verified in the hidden-window editor on a copy of OneNight.plaxpj: both off -> message, output dir empty; both off + F.Export -> same message, no flatten dialog, dir empty; LibGDX on -> 'Successful export of r15plax as .plax' and r15plax.plax written. Renders + log attached. Did not reopen the .plax (export path itself untouched).",
+   "ref": "r527",
+   "title": "plax_background.gd is at 1000 lines, gdlint's max-file-lines: the next line any reader change adds fails lint; move its gradients into their own script",
+   "detail": "What is wrong: engines/godot/addons/jks_parallax/plax_background.gd is exactly 1000 lines (gdlint's max-file-lines; r307 moved the particles out at 1025). It is the most changed file of the repo (40 commits in 3 months): the next feature ported into it fails tools/lint.sh, CI and the pre-commit hook, and that session will cut it in a hurry.\nBetter: move one whole subject out, as r307 did with plax_particles.gd and r324 with plax_tower.gd. The gradients (_act_gradients and the gradient drawing near :911, ~80 lines, a port of SquareBackground) are the clean cut; the cross-fade is the other candidate. Name the new script in AGENTS.md's Runtime list beside plax_floor.gd, plax_sequence.gd.\nProves behaviour did not change: engines/godot/tools/frame-check.sh on round1, transfer (the gradients' TransfertStyle.gradient, t11-t12, t16) and fog, all PASS with the same numbers as before; tools/lint.sh on the touched .gd files clean; wc -l plax_background.gd under ~920.\nOut of scope: any change to what is drawn; the three.js copy (plax.js is one ES module by design).\nDiscovered while: r524 refacto day (atelier refacto_scan's longest files).",
    "tags": [
-    "editor",
-    "project-io"
+    "runtime"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r552",
+   "title": "jME reader loads a .webp atlas page (Simon's A on r540 q2)",
+   "detail": "WANTED: a jME game can draw a page whose libGDX .atlas names .webp pages, as libGDX (with parallax-background-webp), Godot and three.js already can. Today engines/jme/src/jks/tools2d/parallax/jme/JmeAtlas.java:67-71 loads each page through jME's AssetManager.loadTexture, which fails with \"No loader registered for type webp\".\nHOW (to settle in the ticket): register a jME AssetLoader for \"webp\" decoding through TwelveMonkeys ImageIO (the decoder webp/src/.../DesktopWebp.java already uses), either in parallax-background-jme (one more dependency for every jME game) or in a separate artifact / in parallax-background-webp behind a jME-only class. Pick the one that keeps jME games not using WebP free of TwelveMonkeys if cheap; else ask.\nPROOF: tools/r540-webp-rounds/probe.sh (d6473bb) on the pixelart round: the jME line goes from 'No loader registered for type webp' to a PASS against libGDX's PNG stills, like Godot's and three.js's; engines/jme/tools/frame-check.sh unchanged on the PNG rounds.\nOUT OF SCOPE: converting the library's own fixtures to WebP (Simon: no, r540); Android jME; ETC2.\nDiscovered while: r540 (library atlases as WebP), Simon's answer A on its q2.",
+   "tags": [
+    "assets",
+    "runtime"
+   ],
+   "accepted": [
+    [
+     "assets"
+    ],
+    [
+     "assets",
+     "build"
+    ]
    ]
   },
   {
-   "ref": "r14",
-   "title": "Start screen 'back' from the first folder jumps to the home directory",
-   "detail": "Found by the r5 sweep. FC_List seeds fileHistory with Gdx.files.getExternalStoragePath() (the user home) before Vue_Selection calls setDirectory(Files). So 'back' right after startup leaves editor/Files for the home folder instead of doing nothing. Reproduced: path /tmp/r5work/Files -> back -> /home/<user>.\n\nCommit f9be29e (develop, unpushed). New FC_List.setStartDirectory(dir): clears fileHistory, then setDirectory(dir) - so the history is [Files] instead of [home, Files]. Vue_Selection calls it instead of setDirectory. Kept the home seed in FC_List's field initialiser (a chooser nobody positions still has somewhere to show). Verified in the hidden-window editor: back at startup stays in Files; Files -> Demos -> Day then back x3 goes Demos, Files, Files. Noticed, not fixed: setDirectory pushes onto the history even when re-entering the current folder, and pushes the FILE rather than its folder when given a file (back then re-lists the same folder) - harmless on the start screen.",
+   "ref": "r573",
+   "title": "Re-read 1 ask(s) waiting on Simon against his rule on r568",
+   "detail": "Simon answered on r568 with a rule about a class of tickets:\n\n    r568: a textured card's .webp is saved at q82 (texture.py QUALITY, Ficelle's own card quality); q90 costs 1.3x the bytes for no visible gain.\n        (it settles texture bakes of Ficelle cards)\n\nThese asks were already waiting on him on this board when he said it, and he would read each one next:\n\n  r556  We need to do for clouds what we have done for water : A solid shader.\n        1. Does CUMULUS hold as the cloud shader to ship? | The lab `clouds-lab` (903c1dd, pushed) opens on fig. 9, playing. Its view choice, on the first panel's title, puts one setting under CUMULUS's thre…\n\n1. For each, read its question (`atelier show <ref>`) and judge whether the rule settles it. Only the rule's words count, not a guess at his taste.\n2. One it settles: `atelier note <ref>` saying what the rule decides for it and naming r568, then `atelier release <ref>`. It leaves his queue and is served as work, under the rule.\n3. One it does not settle: leave it waiting.\n4. Close with `atelier done`, the note listing the refs released and the refs left.",
    "tags": [
-    "editor",
-    "project-io"
+    "coordinator"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r546",
+   "title": "Grade sampled closes",
+   "detail": "Closes sampled for Simon's review (r839). Grade each on THREE AXES, then an OVERALL (r2314, Simon's), every one 1-5 as he scores: 1 really bad, 2 bad, 3 neutral, 4 good, 5 very good.\n  --asked  Did what was asked: the ask done, all of it, nothing it did not ask\n  --well   Did it well: code quality, tests, renders at 1100 and 390, closed honestly\n  --taste  With proper taste: heavy on the doctrines: asked what needed asking, kept to the guidelines already set\n  the overall: your verdict on the whole, weighing the three; it is the number shown first.\nRead `atelier show <ref>` and what its closing note says it committed (git show). Simon reads your grades and the why on the tile BEFORE he scores, in place of the whole result: write the why for him. The grade never counts against the persona; a fault (below) does.\n\n  r498  r493: Occlusion is rejected in docs/depth-tricks.md:170 on one whole-painting try at strength 0.5 (tools/r493-material-i\n      asked Simon on this card: 1 time(s)\n      | Chose: nothing unstated\n\nTASTE (D2, r2125): for each choice quoted above, and any the note made unsaid, ask: is it a look, an icon, a word or a name, i.e. taste? Taste is Simon's. If it is, and he was not given 2-3 takes to pick from (an `atelier ask` on the card or a ticket it cites), --taste is at most 3, and one --defect asks for takes put to him with atelier ask, naming the choice. The one exception (r2513): he handed this choice to the agent in his own words on the card AND approved the o",
+   "tags": [
+    "commissar"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r65",
+   "title": "#runtime pack still says Gvars_Parallax world size is STATIC",
+   "detail": "What is wrong: the #runtime tag's context pack has the line \"Gvars_Parallax's world size is STATIC — shared by every Parallax_Heart in the process.\" Since [pre-r285 commit] (r27) each Parallax_Heart keeps its world size in its ParallaxPageReader, which hands it to the layers it takes; Gvars_Parallax only holds the last heart's size, as the default for layers and pages built without a heart, and nothing a heart runs may read it (AGENTS.md \"Runtime\" says this correctly). An agent following the pack will write code against the wrong model. Reported in notice n6, never acted on.\nAlso in the same pack: the heart and reader call the three-argument WholePage_Model.getDrawing(relativePath, w, h); a subclass or test stub overriding only getDrawing() is no longer consulted by a heart. Worth one line.\nDone when: the pack's STATIC line is replaced with the per-heart rule, edited in the file the project's `packs =` names, committed; `atelier tags --json` shows the new text.\nOut of scope: the cross-fade relativePath bug (its own runtime task).\nDiscovered while: digesting parked context 608 for r59.",
+   "tags": [
+    "context"
+   ],
+   "accepted": [
+    [
+     "runtime"
+    ]
    ]
   },
   {
-   "ref": "r13",
-   "title": "Start screen 'cancel' button does nothing",
-   "detail": "Found by the r5 sweep. The FC_List under the start screen shows a 'cancel' button whose listener calls FileChooser_Listener.cancel(), and Vue_Selection's cancel() is empty. Clicking it changes nothing (screenshot attached to r5: 05_start_after_cancel). Decide what it should do (clear the selection? go back to Files?) or remove the button.\nNote (fedora1-parallax-6): Decision: remove the button from the start screen. There is nothing to cancel there (no dialog to close, no previous screen); clear-selection or go-to-Files duplicate back/up/path. Adding an FC_List 'cancelable' switch like setDirectoriesChoosable, off in Vue_Selection; FileChooser_Listener.cancel stays for other users.\n\nCommit e78a573 (develop, unpushed). Decided to REMOVE the button rather than give it a job: on the start screen there is nothing to cancel back to, and 'clear selection' / 'go to Files' would duplicate back, up and the path field. FC_List gained setCancelable/isCancelable (default true, rebuilds like setDirectoriesChoosable; select takes the freed column; setCancelButton no longer NPEs when hidden). Vue_Selection sets it false; its empty cancel() stays, commented. Verified in the hidden-window editor: 0 cancel buttons shown, select opens Demos/ and City.atlas (-> Vue_Edition). Side effect seen in the render: the top row's back/path/up columns shift a few px because the bottom row changed. If Simon wants cancel to do something instead (e.g. quit the editor), it's a one-line switch back plus the canc",
+   "ref": "r535",
+   "title": "ci.yml: the three frame jobs (godot-frames, jme-frames, threejs-frames) repeat ~29 lines of setup each; share it",
+   "detail": "What is wrong: .github/workflows/ci.yml:126-171 and :171-200 (jscpd 29 lines, and the godot job's the same): checkout, Set up JDK 17, Set up Gradle, Install Xvfb/Mesa/Pillow, the xvfb-run frame-check line, Upload the frames, three times. A version bump of an action or a new apt package is made three times (and a missed one shows only on one reader's job).\nBetter: a local composite action (.github/actions/frames-setup/action.yml) for the shared steps, or a matrix if the three fit one job shape (Godot's extra download as a matrix-conditional step). Keep each reader's job name (the readers dashboard and ci-watch.sh may read them: check tools/ci-watch.sh and README's badges) and the manual run's `break` input reaching jme-frames and threejs-frames.\nProves behaviour did not change: a run on a ci/* branch green with the same three job names; `gh workflow run ci.yml --ref <ci branch> -f break=scroll` still fails jme-frames and threejs-frames (AGENTS.md); delete the ci/* branch after.\nOut of scope: what the frame checks compare.\nDiscovered while: r524 refacto day (atelier refacto_scan duplicates: ci.yml:171 as ci.yml:126).",
    "tags": [
-    "editor",
-    "project-io"
-   ]
+    "build"
+   ],
+   "accepted": []
   },
   {
-   "ref": "r12",
-   "title": "Start screen file chooser: Up/Down/Backspace/Left keys do nothing",
-   "detail": "Found by the r5 sweep. editor/src/jks/tools2d/filechooser/FC_List.java keyControlsListener handles DEL (back), LEFT (up) and UP/DOWN (move the selection) inside keyTyped() through event.getKeyCode(). Stage.keyTyped only sets the character, never a key code, so those branches never run: in the sweep, DOWN/UP left the selection unchanged, and DEL/LEFT left the folder unchanged. Only Enter works, because it is tested on the character. Fix: handle those keys in keyDown(), then run the editor and use them.\nNote (fedora1-parallax-6): keyDown handler written (skips when the event is handled or the path field has focus, so the List's own UP/DOWN and typing in the path are untouched). Also focusing the chooser in Vue_Selection.init: before, nothing held focus on the start screen so no key reached it until a row was clicked. Next: drive it in the /tmp/r5h harness.\n\nCommit a0c6f69 (develop, unpushed). FC_List: DEL/LEFT/UP/DOWN moved from keyTyped to keyDown (Enter stays in keyTyped, it is a character). keyDown skips when the path field has focus (else backspace in the path would go Back) and when the event is already handled (the libGDX List moves its own selection on UP/DOWN when it holds focus, which would otherwise move 2 rows). Also Vue_Selection.init now focuses the chooser: before, nothing held focus on the start screen, so for a real user no key worked until a row was clicked (the r5 sweep forced the focus by hand). Verified in a hidden-window editor run (harness /tmp/r12 over /t",
+   "ref": "r532",
+   "title": "AI strips pipeline: ai_page.py main back to 72 statements after r305's split, gen.py/sil.py mains at 51, layer.py key() 13, creature.py on_neck() 15",
+   "detail": "What is wrong: tools/r239-ai-strips/ai_page.py:459 main (PLR0915 72 > 50; r305 split it from 122 and it grew back, 31 commits in 3 months), gen.py:293 main 51 statements, sil.py:61 main 51, layer.py:401 key() C901 13, creature.py:170 on_neck() C901 15 / 14 branches. ai_page.py is 1155 lines.\nBetter: each main split at its steps as r305 did (argument reading, per-strip loop, writing); key()'s and on_neck()'s rule ladders as named predicates. All under ruff's C901 10 / PLR0912 12 / PLR0915 50 (uvx ruff@0.17.0 check --select C901,PLR0912,PLR0915 tools/r239-ai-strips/).\nProves behaviour did not change: tools/r239-ai-strips/*_test.py (tools/python-tests.sh) pass; ai_page.py --dry-run on a theme prints the same lines before/after (memory: repaint from --dry-run lines); r305's tools/r305-ai-page-split/compare-runs.sh if it still applies.\nHEADS-UP: when this was filed (r524, 2026-11-14) another session had uncommitted edits in ai_page.py, sil.py and warp_test.py: wait for them to land (git status clean on those) before cutting.\nOut of scope: what the pipeline paints; creature/layer rules' thresholds.\nDiscovered while: r524 refacto day, ruff complexity.",
    "tags": [
-    "editor",
-    "project-io"
-   ]
+    "ai"
+   ],
+   "accepted": []
   },
   {
-   "ref": "r5",
-   "title": "Sweep the editor for controls that still do nothing",
-   "detail": "MEMORY_LANE.md §6 has a whole section titled 'Things that did nothing': a 'change the atlas?' dialog with empty YES and NO handlers, a 'Change Atlas' button with an empty listener, a Project Path folder button with no listener at all, Add at Front/Back radios that only checked themselves, a VSync checkbox created twice where the displayed one had no listener, an Application tab whose Full screen and Apply threw NPE, and a 'Transfert' tab that was an empty placeholder shown to users. Most were fixed in the 2026 modernization; nobody has since gone through the UI control by control and confirmed it.\nThis is a LOOKING task, not a reading one: ./gradlew :editor:run (workingDir is editor/, so the samples in editor/Files open), then exercise every control on both screens — start screen, Controls, Add texture, Textures, Background — and record which ones do nothing, do the wrong thing, or throw. Attach screenshots.\nClose it with the list. Anything found becomes its own ticket; do not fix them all in here.\n\nSwept every control on both screens by RUNNING the editor, not by reading it. How: no Xvfb/xdotool/ydotool on this Wayland desktop, so a throwaway harness (/tmp/r5h, not committed) starts the real Main_Editor in a hidden Lwjgl3 window, working dir a COPY of editor/ (/tmp/r5work, so editor/Files was never touched). It clicks, drags, types, presses keys and scrolls through Gdx.input's real InputMultiplexer (stage hit-testing included), captures framebuffer PNGs, logs state before/af",
+   "ref": "r539",
+   "title": "ShadowLab.java (1376 lines) and DepthLab.java (1138): one class each holding a lab, its shaders and its models; move the models out",
+   "detail": "What is wrong: core/browser-test/launcher/.../browsertest/ShadowLab.java is 1376 lines (the 5th longest file of the repo): the lab, ~120 lines of GLSL built by string concatenation, and from :971 the nested Light model (the measured day's light tables and colour, ~400 lines of pure numbers) in one file. DepthLab.java 1138 lines: the lab, its 3D cards and the Orbit input (:1083) in one.\nBetter: ShadowLab's Light into its own package-private class (pure numbers: give it a case in the browser suite if it has none, so its tables are pinned), its shader sources together in one holder; DepthLab's Orbit and card building likewise. Each file one subject, GWT-safe.\nProves behaviour did not change: tools/browser-test.sh green; tools/shadow-lab.sh and tools/depth-lab.sh --shot pixel-identical before/after (before from a HEAD worktree); tools/r232-lab-kit/shots.sh OUT and tools/r452-lab-zoom/zoom.sh OUT pass.\nOut of scope: what either lab shows. After r529 (LabKit's step and readout), which touches the same labs' act/render.\nDiscovered while: r524 refacto day (atelier refacto_scan's longest files).",
    "tags": [
-    "editor"
-   ]
+    "shader"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r426",
+   "title": "depth-page: SD paints new dirt tracks into a moved field's field-coloured hole in the layer behind (valley, noloop after r387)",
+   "detail": "WRONG: since r387 (fe1a4b6), cut_layer (tools/r279-depth-page/depth_page.py, the \"A field moved to a nearer band goes on behind itself\" block) starts the repaint under a moved field from field_colours, a blur of the field's own light. That fixed river's dark forest and hollow. But on valley and noloop, gen.py's inpaint (denoise 0.8, prompt \"<theme>, middle distance scenery\") paints new curved dirt tracks there. Once the layers slide, they show as a second track beside the painted one: build/r387/rows-low.png (valley t6/t12, noloop t6/t12, right column; attached on r387). Valley t6 also gets a lit green mound at the left pines' feet.\nWANTED: the hole behind a moved field repainted as plain continuing grass (its light and shade), with no new tracks or mounds. Ideas, none tried: a lower denoise for the field part of the hole only (a second inpaint pass), \"path, road, track, dirt\" added to that pass's negative, or no repaint there at all (field_colours as is, plus noise).\nDONE WHEN: tools/r279-depth-page/examples.sh before (HEAD worktree) and after; valley and noloop t6/t12 stills show no track the painting does not have; river keeps r387's lit field (no dark hollow); rules_test, clouds_test, tools/r387-fields/mutate.sh and lint pass; tools/r387-fields/rows.py before/after rows attached.\nOUT OF SCOPE: kept_fields' edge rule; the cut itself (r374).\nDiscovered while: r387, comparing the examples before and after.",
+   "tags": [
+    "depth"
+   ],
+   "accepted": []
   }
- ]
+ ],
+ "reviewed_at": "2026-12-26 17:08:19",
+ "reviewed_by": "default"
 }

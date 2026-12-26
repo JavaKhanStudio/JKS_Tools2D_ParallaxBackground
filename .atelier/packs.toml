@@ -239,3 +239,38 @@ range cut along range_top; the page has --layers + 2 layers, named sky, clouds, 
 tools/r409-clouds/mutate.sh; replay.py cuts a cached painting (r380-twig-gaps/bands.py cache) with no GPU.
 Gate: tools/lint.sh (ruff), rules_test.py, clouds_test.py, then the examples' stills, attached.
 """
+
+# Atelier's built-in #context (db.py CONTEXT_TAG), taken over for its description: pack tickets
+# close here and the built-in never said so (r584). A block here replaces the built-in whole.
+[tags.context]
+label = "Parked contexts"
+description = "Digesting session handoffs so a fresh agent can choose one, and writing, cutting or correcting a tag's context pack, whichever tag's pack it is"
+color = "#38bdf8"
+sort = 6
+context = """
+A parked context is a handoff FILE in the board's sessions_dir, written by hand.
+What `atelier park` writes is a handover: it is handed out by tag, and nothing digests it.
+Your job is to turn a pile of files into a MENU: someone choosing what to work on next
+should be able to tell them apart without opening any.
+
+  atelier contexts                    what is parked, and what still needs a digest
+  atelier resume-context <id>         the prompt that puts a session back into that work
+  atelier digest <id> --summary "..." --tags a,b --next-move r12    a ref or issue only
+  atelier digest <id> --status archived    retire one fully shipped; --status live undoes it
+  atelier supersede <id> --by <id>    fold an older one into a newer
+
+`atelier contexts --stale` empty and `atelier contexts --all` all archived: nothing to
+digest. Say so in `atelier upkeep done contexts --note`.
+
+Follow /digest-contexts. The summary is the whole product: it must say what that
+session was FOR and what state it left things in, in a sentence somebody can
+choose against. "Worked on the UI" is not one.
+
+⚠️ A context whose files have MOVED is worse than no context: it will be followed.
+No check reads the paths inside a handoff, so `ls` each one before trusting a digest.
+
+A ticket about a tag's CONTEXT PACK (write, cut, correct) is this tag's too, whichever tag's
+pack it is: follow /write-context-pack. The packs are .atelier/packs.toml, one [tags.<slug>]
+each. Check every path, command and number a pack states against the code before keeping it,
+and leave out what AGENTS.md already says: a session has read that.
+"""
