@@ -3,7 +3,7 @@
 
 [tags.readers]
 label = "Readers"
-description = "Each engine's reader (libGDX core, jME, Godot, three.js, later Unity) as its own sub project: folder layout, build, tests, CI job, release artifact (r1, ex parallax:r317). Work inside one reader goes to its own tag (#jme, #godot, #threejs, #readers-health for the dashboard, r29); #readers keeps what spans them: the layout, a new reader, the shared rounds and stills. How a page scrolls, fades or shades in a reader stays on parallax (#runtime, #shader, #format)"
+description = "Each engine's reader (libGDX core, jME, Godot, three.js, later Unity) as its own sub project: folder layout, build, tests, CI job, release artifact (r1, ex parallax:r317). Work inside one reader goes to its own tag (#jme, #godot, #threejs, #readers-health for the dashboard, r29); #readers keeps what spans them: the layout, a new reader, the shared rounds and stills, AGENTS.md and release notes, and this board's own rules (its doctrine proposal, its packs, a rule audit). How a page scrolls, fades or shades in a reader stays on parallax (#runtime, #shader, #format)"
 color = "#c9a0ff"
 sort = 60
 context = """
@@ -213,7 +213,7 @@ A bare rNN is a parallax-readers task; the mother board's are parallax:rNN.
 
 [tags.readers-health]
 label = "Readers' dashboard"
-description = "The readers' health dashboard: tools/readers-health.sh, tools/readers-health/ (health.py, health_test.py, serve.py), its board Site button, and the gates that run its tests"
+description = "The readers' health dashboard: tools/readers-health.sh, tools/readers-health/ (health.py, health_test.py, serve.py), its board Site button, and the gates that run its tests. A ticket that ports or fixes a feature in one reader and only drops its 'unsupported' entry in health.py on the way takes that reader's tag alone"
 color = "#ffc46b"
 sort = 63
 context = """

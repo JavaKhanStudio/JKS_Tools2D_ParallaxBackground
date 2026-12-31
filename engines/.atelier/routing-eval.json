@@ -1,0 +1,401 @@
+{
+ "board": "parallax-readers",
+ "built_at": "2026-12-31 03:50:25",
+ "tags": [
+  "commissar",
+  "coordinator",
+  "godot",
+  "jme",
+  "readers",
+  "readers-health",
+  "threejs"
+ ],
+ "tickets": [
+  {
+   "ref": "r65",
+   "title": "Cut the 2.5.0 release carrying the three.js reader (jks-parallax-threejs-X.Y.Z.zip)",
+   "detail": "WANTED: a v2.5.0 release tag whose assets include jks-parallax-threejs-X.Y.Z.zip, built from engines/threejs/src/plax.js (r34, 9b7fa5f on develop). Checked 27 Oct: latest tag v2.4.0, no tag contains 9b7fa5f.\nWAITING ON IT: r8 (Godot Asset Library).\nDONE WHEN: git tag --contains 9b7fa5f lists v2.5.0+, and the release page has the threejs zip.\nOUT OF SCOPE: r35 (rings in 3D engines). Publishing a release is Simon's call: if what goes in 2.5.0 is unsettled, ask him.\nDiscovered while: checking the release; nothing on this board tracked the release.",
+   "tags": [
+    "readers"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r84",
+   "title": "jME tests: the AppSettings and simpleInitApp preamble is copied in five apps: one helper",
+   "detail": "WHAT: engines/jme/tests/jks/tools2d/parallax/jme/ repeats a jME app's start in JmeParallaxBench.java:62, JmeParallaxShots.java:94, JmeRingsLab.java:153 (jscpd: 15 lines each), and in the same shape JmeParallaxDemo.java:64 and JmeRingsRound.java:47: new AppSettings(true), LWJGL_OPENGL32, gamma off, samples, vsync, frame rate, title, no audio, setSettings / setShowSettings(false) / setPauseOnLostFocus(false) / start(); then simpleInitApp's setDisplayFps(false), setDisplayStatView(false), flyCam off, a FileLocator on the working directory.\nBETTER: one small helper in tests/ (e.g. JmeApps.settings(title) returning the shared AppSettings, JmeApps.start(app, settings), JmeApps.bare(app) for the init lines); each app sets only what differs (resolution, samples, vsync, frame rate). Match text, not line numbers.\nPROVES NOTHING CHANGED: engines/jme/tools/frame-check.sh, same verdicts as before (baseline in a HEAD worktree); ./gradlew :jme:rings (or the RingsRound task the jme README names) then tools/compare-rings.py passes; engines/jme/tools/bench.sh starts and writes build/bench/jme.json; the rings lab's --shot mode still shoots (engines/jme/tools/rings-lab.sh).\nOUT OF SCOPE: anything in engines/jme/src (the published reader); the LWJGL/GLFW pin.\nDiscovered while: r80 refacto day, jscpd over engines/.",
+   "tags": [
+    "jme"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r63",
+   "title": "readers-health: Godot's 'rings not ported yet' unsupported entry is stale since r49",
+   "detail": "WANTED: tools/readers-health/health.py:42 still lists engines/rounds/rings as unsupported for Godot ('the rings ... are not ported yet', r49), but r49 (49a85ec) ported PlaxRings to Godot and engines/godot/tools/frame-check.sh engines/rounds/rings passes. Drop the entry (or point it at what Godot still lacks) and check tools/readers-health.sh shows Godot running the rings round. DONE WHEN: the health page shows Godot's rings round run, not 'unsupported'. OUT OF SCOPE: jME's entry, the rings code. Discovered while: r61 (jME rings SHADER effect), checking jME's unsupported entry.",
+   "tags": [
+    "godot"
+   ],
+   "accepted": [
+    [
+     "readers-health"
+    ]
+   ]
+  },
+  {
+   "ref": "r83",
+   "title": "three.js: ParticleRun and QuadRun (and ParticleQuads and Quads) repeat one growing quad buffer and run pool: share it",
+   "detail": "WHAT: engines/threejs/src/plax.js holds two copies of one mesh batcher. ParticleRun (plax.js:4181) and QuadRun (plax.js:4360) each build the same quad buffer: _grow (Float32 position x12, uv x8, a per-corner colour attribute, the 0,1,2,0,2,3 index, a new BufferGeometry), the doubling on a full buffer, end(used) (setDrawRange, needsUpdate, visible) and dispose(). ParticleQuads (plax.js:4141) and Quads (plax.js:4255) each repeat the run pool: begin(order), the \"next run on a texture switch\" in add(), end() and dispose() (jscpd: 12 lines plax.js:4168 = plax.js:4335).\nBETTER: one base (e.g. QuadRun with a colour width of 3 or 4, or a QuadBuffer both extend) and one run pool, keeping what differs: particles' per-vertex RGBA and blend pair (PARTICLE_BLENDS), Quads' shade, effect material and setColor. Match text, not line numbers: a sibling may have moved them.\nPROVES NOTHING CHANGED: engines/threejs/tools/frame-check.sh on every round it plays, the same verdicts as before (run it before the change in a HEAD worktree to have the baseline); engines/threejs/tools/bench.sh not slower beyond its noise (build/bench/threejs.json before/after).\nOUT OF SCOPE: splitting plax.js into files (its own ticket), any change to what a game imports.\nDiscovered while: r80 refacto day, jscpd over engines/.",
+   "tags": [
+    "threejs"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r79",
+   "title": "Inventories: rounds/features.json on /inventories",
+   "detail": "Simon's atelier:r3262 answer 3A: once Ficelle's inventory was judged, build it everywhere. It shipped (atelier-inventories:r1, commit 3338a2c7 in atelier): a [inventories.<name>] block in this board's TOML, atelier/projects/parallax-readers.toml (edit and commit it in atelier's checkout, as this board's sessions already do), draws the file on /inventories as Simon's Bands table. Shape and every key: atelier/docs/config.md '## [inventories.<name>]'; the worked example is [inventories.capsules] in atelier/projects/ficelle.toml.\nWANTED: rounds/features.json (23 runtime features, the scenes that check each, their tickets) is already read by tools/readers-health/health.py for the dashboard. Declare it as an inventory (feature, scenes, tickets as links to parallax:rNN); the check is health.py's own reading of it (a feature with no scene is a warning, a scene id that does not exist a failure).\nDONE WHEN: the block is in the TOML with a check command that passes and fails on a broken row; bin/atelier serve's /inventories?project=parallax-readers draws it, rendered at 1100 and 390 (atelier tools/render_page.py --project parallax-readers --path /inventories --widths 1100,390) and attached.\nOUT OF SCOPE: editing rows on screen (2A: agents edit the file); the up-to-date upkeep (atelier:r3320); other boards.\nDiscovered while: atelier:r3321, rerunning atelier tests/renders/r3262/scan.py.",
+   "tags": [
+    "readers-health"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r78",
+   "title": "Rule audit: 1 name(s) the board's rules cite are gone from the checkout",
+   "detail": "tools/rule_audit.py --project parallax-readers (atelier repo, r2982, step 3 of Simon's rule audit, pick B on atelier r2964) found 1 name(s) in this board's rules that its checkout does not have:\n\n  .atelier/packs.toml:38: ref r277\n\nA rule naming a file, function, test or ticket that moved is still followed. For each line: open the rule around it and say holds (the name only moved: fix the name), stale (the code moved on: rewrite the rule, citing the commit) or wrong (the code breaks the rule: a task on its tag). A name the script misreads (an example, a placeholder, a file outside the checkout on purpose) is a note here, not an edit.\nDONE WHEN: each line fixed, rewritten or noted, and the rerun (from the atelier checkout: .venv/bin/python tools/rule_audit.py --project parallax-readers) prints only the ones noted.\nOUT OF SCOPE: rules the script did not flag; adding rules.\nDiscovered while: atelier r2982 ran the rule audit on every board.",
+   "tags": [
+    "readers"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r70",
+   "title": "r50: engines/jme/README.md:34: r50's edit left the frame-check sentence \"CI's jme-frames job runs it under xvfb-run (ATELIER_NO_OFFSCREEN=1). Needs cage, Xwayland, Pillow.\" on the rings-lab.sh bullet, so it says CI runs the rings lab; .github/workflows/ci.yml never names rings-lab or rings-sheet. Move it back to the frame-check.sh bullet (the one ending at BREAK=rings). Done when line 34 no longer claims CI and the sentence sits under frame-check.sh. Out of scope: other README text. Discovered while grading r50.",
+   "detail": "Wanted: engines/jme/README.md:34: r50's edit left the frame-check sentence \"CI's jme-frames job runs it under xvfb-run (ATELIER_NO_OFFSCREEN=1). Needs cage, Xwayland, Pillow.\" on the rings-lab.sh bullet, so it says CI runs the rings lab; .github/workflows/ci.yml never names rings-lab or rings-sheet. Move it back to the frame-check.sh bullet (the one ending at BREAK=rings). Done when line 34 no longer claims CI and the sentence sits under frame-check.sh. Out of scope: other README text. Discovered while grading r50.\n\nThe Commissar saw it in the result of r50 (jME rings: a Node in engines/jme/src that draws a page round a 3D world from core's ParallaxRings, with a lab) while grading it 4: The library part is right and I reran it: the rings round passes 5/5 within 1e-4, BREAK=rings fails 5/5, the lab PASSes in cage at your r48 look, its sky matches three.js to about 0.05/255, and it made no new taste choice; but the close blames a 2.3 mean gap on fog mixing when it is a different fog distance reaching 56/255 at the ridge foot, the README carries that wrong cause and a misplaced CI line, and the lab still does not open from the board (r62 is TODO).\n\nRead `atelier show r50` and its renders first. Done when the flaw is gone from the result, shown the way r50 showed it.\nDiscovered while: grading r50 for Simon's review (r1841).",
+   "tags": [
+    "jme"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r60",
+   "title": "Labs: a rings_lab_godot viewer and a rings-lab-godot entry, so the Godot rings lab opens from the board",
+   "detail": "WANTED: the Godot rings lab (engines/godot/tools/rings-lab.sh, r49, 49a85ec) has no Labs entry: `atelier lab add` takes only the viewers in atelier/projects/parallax-readers.toml, and the one there, [viewers.rings_lab], opens three.js's (argv threejs/tools/rings-lab.sh). Add beside it [viewers.rings_lab_godot] label \"Fly through a page's rings in 3D (Godot)\", argv [\"godot/tools/rings-lab.sh\"] (root is engines/), commit it in the atelier repo (only that hunk: on 26 Oct another session had an uncommitted personas edit in the same file, and atelier master was 1 ahead with a commit not r49's), then: atelier lab add rings-lab-godot --viewer rings_lab_godot --tags godot --about \"A page as the sky of a 3D Godot world (PlaxRings, r49): the library's depths beside the compressed ones, a camera flying round a valley, sliders, Copy settings\".\nDONE WHEN: atelier lab list shows rings-lab-godot, and its Open button starts the Godot window (on Simon's screen only; agent sessions are refused by tools/agent-window-guard.sh, so check by atelier lab list and the toml, not by opening).\nOUT OF SCOPE: changing the lab itself.\nDiscovered while: r49, registering its lab.",
+   "tags": [
+    "godot"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r73",
+   "title": "PlaxRings given some options only draws nothing: NaN bands, and the README's own example does it",
+   "detail": "engines/threejs/src/plax.js PlaxRings.ringOptions passes every option, undefined ones too, into PlaxRings.options, and the spread overwrites its defaults: new PlaxRings(bg, { front: 330, foot: 50 }), engines/threejs/README.md's example, leaves lift and scale undefined, so elevationOf gives NaN, every band's bottom and top are NaN, three warns 'computeBoundingSphere ... NaN' and only the sky draws. rings_lab.js passes every option through set(), so never sees it. Done when the README's example draws its bands, held by a check that builds a PlaxRings from a partial options object (tests/rings.js or rings-lab), and rings' numbers still pass frame-check.sh's rings round. Check Godot's and jME's constructors for the same. OUT of scope: core's ParallaxRings.Options. Discovered while: r57 (live-check's rings frame came out sky only until it used PlaxRings.options).",
+   "tags": [
+    "threejs"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r33",
+   "title": "Feature table one click from the parallax board's header: an anchor on it and a Site button that opens it",
+   "detail": "WANTED (Simon on parallax:r490, after n29): \"I want a link to that table available on the panel\" — the feature table r28 added to the readers dashboard, reachable from the parallax board's header.\n\nHOW (the clean way, nothing new in Atelier):\n1. tools/readers-health/health.py:421 — the <h2>Features...</h2> has no id. Give it id=\"features\" so http://127.0.0.1:8797/readers-health/#features lands on it. Point straight at /readers-health/, not / (serve.py redirects / there; keep the fragment off the redirect).\n2. Atelier's projects/parallax.toml (the atelier repo, atelier) declares no website today. Add\n   [viewers.readers_features]\n   label = \"Readers' feature table\"\n   url   = \"http://127.0.0.1:8797/readers-health/#features\"\n   start = [\"tools/readers-health.sh\", \"--serve\", \"8797\"]\n   (root there is the repo root, so no ../ as parallax-readers.toml needs). model/programs.py site_of turns any viewer with url+start into a header 🌐 button; launch.answers() only connects to the port, so a server the readers board already started is reused, not started twice.\n3. Optional, same commit: a second site on projects/parallax-readers.toml pointing at #features, so that board shows \"Readers' dashboard\" and \"Readers' feature table\" side by side.\n\nTRAP: web/app.js:2412 shows the label only when a board has 2+ sites; with one, parallax's button just reads \"Site\" (label in the tooltip). If that is too vague, say so on the card rather than change app.js for every boa",
+   "tags": [
+    "readers-health"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r66",
+   "title": "Doctrine: is the waiting proposal still yours?",
+   "detail": "This board's waiting proposal (.atelier/doctrine.proposal.md) is asked line by line below.\nWhen answered: read the DISCUSSION first, then follow skills/find-doctrine sections 4 to 6: ask a \"Not sure\" once more, rewrite the proposal with the accepted lines only, commit it alone, close saying what was dropped. A proposal unchanged needs no commit. Approve on /doctrine stays Simon's: name it at the top of the closing note.\nProves it done: the proposal holds exactly the lines he accepted, or the file is gone if none.\nOut of scope: drafting new lines. Discovered while: atelier r2556.",
+   "tags": [
+    "readers"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r69",
+   "title": "r50: engines/jme/tests/jks/tools2d/parallax/jme/JmeRingsLab.java:402 and engines/jme/README.md:79: the jME lab's ridge foot is visibly foggier than three.js's twin, up to 56/255 (r50-sheet.png, x=310, y=262; fog factor about 0.51 against 0.06), and README:79 blames fog 'mixed in sRGB here, in linear there', which explains at most 4.6/255. jME's Lighting.vert:189 fogs by distance from the camera, three.js by view depth (vFogDepth = - mvPosition.z), and this lab's fog runs only 153 to 200 units. Fix: same fog distance in both labs, or at least correct the README. Done when rings-sheet.py shows the ridge foot matching and the README gives the true cause. Out of scope: PlaxRings, whose sky and bands already match. Discovered while grading r50.",
+   "detail": "Wanted: engines/jme/tests/jks/tools2d/parallax/jme/JmeRingsLab.java:402 and engines/jme/README.md:79: the jME lab's ridge foot is visibly foggier than three.js's twin, up to 56/255 (r50-sheet.png, x=310, y=262; fog factor about 0.51 against 0.06), and README:79 blames fog 'mixed in sRGB here, in linear there', which explains at most 4.6/255. jME's Lighting.vert:189 fogs by distance from the camera, three.js by view depth (vFogDepth = - mvPosition.z), and this lab's fog runs only 153 to 200 units. Fix: same fog distance in both labs, or at least correct the README. Done when rings-sheet.py shows the ridge foot matching and the README gives the true cause. Out of scope: PlaxRings, whose sky and bands already match. Discovered while grading r50.\n\nThe Commissar saw it in the result of r50 (jME rings: a Node in engines/jme/src that draws a page round a 3D world from core's ParallaxRings, with a lab) while grading it 4: The library part is right and I reran it: the rings round passes 5/5 within 1e-4, BREAK=rings fails 5/5, the lab PASSes in cage at your r48 look, its sky matches three.js to about 0.05/255, and it made no new taste choice; but the close blames a 2.3 mean gap on fog mixing when it is a different fog distance reaching 56/255 at the ridge foot, the README carries that wrong cause and a misplaced CI line, and the lab still does not open from the board (r62 is TODO).\n\nRead `atelier show r50` and its renders first. Done when the flaw is gone from the result, shown the way",
+   "tags": [
+    "jme"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r59",
+   "title": "Godot rings: a SHADER layer's effect (WAVE, FOG, SWELL) drawn on its band, as three.js's since r53/r58",
+   "detail": "WANTED: engines/godot/addons/jks_parallax/plax_rings.gd (_build_band, _ring_material) draws a SHADER layer's band as its plain image; three.js draws the effect round the ring (engines/threejs/src/plax.js ringEffectMaterial, PlaxRings.effectOf, e763324 r53) and stretches it to close the ring without a step (02be70c r58). Port both: the effect's fragment from PlaxEffects (plax_effects.gd) on the band's ShaderMaterial, on act()'s clock, no glint, no dissolve patches, as three.js's README says.\nDONE WHEN: the Godot rings lab (engines/godot/tools/rings-lab.sh --shot DIR scenes=g03) shows g03's FOG/WAVE bands moving, beside three.js's same shot, attached; no seam where the ring closes (look at the angle r58's lookAtJoin finds); engines/godot/tools/frame-check.sh engines/rounds/rings still passes; README \"The page as the sky of a 3D world\" (root README, In Godot 4) drops its \"Not yet\" line.\nOUT OF SCOPE: the glint on a band; jME.\nDiscovered while: r49 (Godot rings, 49a85ec): r53 landed mid-ticket.",
+   "tags": [
+    "godot"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r57",
+   "title": "three.js reader: connectLive(url) follows the Parallax Editor's live link (parallax docs/live-link.md) and redraws the page in place on each edit",
+   "detail": "WHY: stream from the editor to where it's used, made once so the next project gets it too. Protocol: parallax r492 (docs/live-link.md); the editor's server: parallax-editor's live-link ticket. This is the browser's side, in the reader every three.js game imports (engines/threejs/src/plax.js), not in one project.\nWANTED: an export in engines/threejs/src/plax.js, e.g. connectLive(url, { onPage }) or a .live(url) on the page/rings object: EventSource on /live/events, refetch page.jplax on a page event, the atlas/images only when the event names them, rebuild the layers in place (a PlaxRings keeps its own radius/ring settings, the caller's options win), reconnect on drop, a close() to stop. No cost when not called.\nDONE WHEN: a headless test against the library's stub (tools/live-link-stub.py from r492) changes a layer's speed and an image in the stub's files and sees the reader's drawn frame change within 2 s without a reload; the frame check's rounds unchanged; README line.\nOUT OF SCOPE: Godot and jME clients (a ticket each when a game needs them), deux-generaux's sky (its own ticket there).",
+   "tags": [
+    "threejs"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r32",
+   "title": "health_test.py runs nowhere automatically: CI and the pre-commit lint skip it",
+   "detail": "WRONG: tools/readers-health/health_test.py, which now covers the dashboard's statuses (r17, r23) and its feature table (r28), is run by no CI job, lint or gate: grep -rn health_test .github tools/*.sh finds nothing. A change to health.py that breaks the feature grouping or the 'no round' row would land unseen.\nDONE WHEN: a CI job (or the lint the pre-commit hook runs) runs python3 tools/readers-health/health_test.py and fails on its FAIL. Prove it by planting 'bad = False and' in health.py's scene_verdicts and seeing the gate fail.\nOUT OF SCOPE: what health.py shows.\nDiscovered while: r28 (the feature table on the readers dashboard).",
+   "tags": [
+    "readers-health"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r77",
+   "title": "r68: AGENTS.md:15, the engines/threejs row of the module table, lists the glint and detail levels but not MIRROR, though engines/threejs/src/plax.js ports it (r44, plax.js:68) and the #readers pack now says so. Add MIRROR to the row's list. Done when the row and the #readers pack name the same features. Out of scope: other rows, the frame-check round list in the same row. Discovered while grading r68, whose close noted the gap and raised no task.",
+   "detail": "Wanted: AGENTS.md:15, the engines/threejs row of the module table, lists the glint and detail levels but not MIRROR, though engines/threejs/src/plax.js ports it (r44, plax.js:68) and the #readers pack now says so. Add MIRROR to the row's list. Done when the row and the #readers pack name the same features. Out of scope: other rows, the frame-check round list in the same row. Discovered while grading r68, whose close noted the gap and raised no task.\n\nThe Commissar saw it in the result of r68 (#readers pack: says three.js MIRROR, glint and detail levels are still queued (r44 is done)) while grading it 4: The #readers pack is now true and all that was asked is done (3383131, on origin/develop: MIRROR is in plax.js, r8 and r7 are the right cards, 2.5.0 is still a SNAPSHOT, no parallax:r103 or r104 left in engines/ md or toml files), and the leftovers went to r71; well and taste each cost a point because the note saw that AGENTS.md's three.js row omits MIRROR and neither fixed it nor raised a task, so the pack now disagrees with the row its own DONE WHEN holds it to; no taste choice was made, these are facts.\n\nRead `atelier show r68` and its renders first. Done when the flaw is gone from the result, shown the way r68 showed it.\nDiscovered while: grading r68 for Simon's review (r1841).",
+   "tags": [
+    "readers"
+   ],
+   "accepted": [
+    [
+     "threejs"
+    ]
+   ]
+  },
+  {
+   "ref": "r62",
+   "title": "Labs: a rings_lab_jme viewer and a jme-rings-lab entry, so the jME rings lab opens from the board",
+   "detail": "WANTED: the jME rings lab (engines/jme/tools/rings-lab.sh, r50: a window with no argument, refused in agent sessions) has no board viewer: the existing rings_lab viewer (atelier repo, projects/parallax-readers.toml) runs threejs/tools/rings-lab.sh, and a lab on a borrowed viewer opens that viewer's page. Add [viewers.rings_lab_jme] argv = [\"jme/tools/rings-lab.sh\"] (root is engines/) in atelier/projects/parallax-readers.toml — that file had another session's uncommitted change (personas) on 26 Oct: commit only your hunk (git apply --cached) — then: atelier lab add jme-rings-lab --viewer rings_lab_jme --tags jme --about 'A page as the sky of a 3D jME world (PlaxRings, r50): library depths beside compressed ones, a camera flying round a valley, keyboard knobs, Copy settings'. Same shape as r60 (Godot). DONE WHEN: atelier lab list shows jme-rings-lab and its Open opens the window. OUT OF SCOPE: the lab itself. Discovered while: r50.",
+   "tags": [
+    "jme"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r49",
+   "title": "Godot 3D rings: a Node3D in addons/jks_parallax that draws a page round a 3D world, ported from core's ParallaxRings, with a lab",
+   "detail": "WANTED (Simon on r35, 23 Oct, q1 option A: Godot 3D queued until he has seen three.js's lab, r48). Start only once r48's look question is answered; apply what he said there. Design: docs/page-as-3d-sky.md, Godot section: MeshInstance3D open cylinders, a ShaderMaterial each, ordered by render_priority, depth write off; gradient as a WorldEnvironment sky shader; NOT the panorama or an infinitely far sky (it loses the perspective parallax). Port r47's ParallaxRings line for line (GDScript), built from PlaxBackground's state. DONE WHEN: the r47 ring round's JSON from Godot equals core's (in the godot-frames CI job); a Godot lab scene (ground, ridge, camera flight, sliders), renders attached and looked at; README section. OUT OF SCOPE: jME. Discovered while: r35.",
+   "tags": [
+    "godot"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r58",
+   "title": "three.js rings: a SHADER band's effect may seam where the ring closes",
+   "detail": "WANTED: PlaxRings._sync (engines/threejs/src/plax.js, the built.effect block) and _buildBand's 'page' attribute (k * tile + x) run along().x from 0 to repeat * tile round the ring. FOG, SWELL and WAVE repeat every PlaxEffects.period(model) (wavelength * 8 for FOG/SWELL); unless repeat * tile is a multiple of it, the pattern jumps at angle 0 where tile repeat-1 meets tile 0. Not yet seen: r53's stills did not look at the join. Fix: stretch the effect's x so a whole number of periods spans the ring (scale page.x by round(repeat*tile/period)*period/(repeat*tile)), or say why the seam is fine.\nDONE WHEN: engines/threejs/tools/rings-lab.sh --shot with the camera turned to the join (a lab knob or a still at the angle) shows no step in g03's FOG patches; still attached.\nOUT OF SCOPE: Godot r49, jME r50.\nDiscovered while: r53, laying along() round the ring.",
+   "tags": [
+    "threejs"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r72",
+   "title": "engines/README.md:23 still says the rings are 'designed, not built'",
+   "detail": "WANTED: engines/README.md:23 reads \"A page as the sky of a 3D world (three.js, Godot 3D, jME), drawn as rings round it: designed, not built, in docs/page-as-3d-sky.md (r35)\". All three are built: PlaxRings in Godot (r49) and jME (r50), three.js's in engines/threejs, each playing engines/rounds/rings in its frame check. Say what exists and how it is checked. DONE WHEN: that line no longer says not built, and names where the rings live. OUT OF SCOPE: docs/page-as-3d-sky.md, the rings code. Discovered while: r63 (Godot's stale rings entry in the health page).",
+   "tags": [
+    "readers"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r61",
+   "title": "jME rings: a SHADER layer's effect (WAVE, FOG, SWELL) drawn on its band, as three.js's since r53/r58",
+   "detail": "WANTED: engines/jme/src/jks/tools2d/parallax/jme/PlaxRings.java (r50) draws a SHADER layer's band with its plain image (PlaxRing.frag has no effect), where three.js draws the effect on the band (e763324, r53) stretched to close its ring without a step (02be70c, r58); Godot does it on r59. Port three.js's ringMaterial effect path (engines/threejs/src/plax.js) into PlaxRing.j3md/.frag, reusing ParallaxEffect.frag's WAVE/FOG/SWELL lines where possible. DONE WHEN: the jME rings lab (engines/jme/tools/rings-lab.sh --shot, scene g03, which has SHADER layers) beside three.js's (engines/jme/tools/rings-sheet.py) shows the effect moving and no seam where the ring closes; a mutant drawing it plain shows the difference; README 'The page as the sky of a 3D world' and docs/page-as-3d-sky.md jME paragraph updated. OUT OF SCOPE: Godot, the flat reader. Discovered while: r50 (jME rings).",
+   "tags": [
+    "jme"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r52",
+   "title": "Godot reader: layer tint channels and page-fog haze packed as libGDX packs them",
+   "detail": "WANTED: engines/godot/addons/jks_parallax/plax_background.gd _set_modulate (~line 810) packs the layer alpha as libGDX does since r51, but feeds the tint's r/g/b as floats. libGDX packs the batch colour with Color.toFloatBits (each channel floor(255c)/255), except through the page fog's shader (a page or the incoming page with a fog, a layer that is not SHADER: ParallaxPageReader.drawImageLayer), where the tint is a uniform (unpacked) and the layer's fog (haze) rides in the batch colour's red, so the haze is cut instead (Godot: set_shader_parameter(\"haze\", l.haze) ~line 877). three.js did exactly this in r45 (commit c41346f, engines/threejs/src/plax.js packed()/packedAlpha()/_pageFog()): copy its rule.\nEVIDENCE: a probe packing the tint everywhere (no fog exception) took transfer t05-t6 (translucent tint) 0.54 -> 0.31 / 255, t03-t6 0.36 -> 0.29; r51's alpha-only packing had raised t05-t6 from 0.42 to 0.54.\nDONE WHEN: t05-t6 back under 0.42 on engines/godot/tools/frame-check.sh engines/rounds/transfer, the fog round no worse, the whole default set passing, engines/godot/tools/r51-alpha-packing/mutate.sh still passing (it seds the _set_modulate line: update its sed if the line changes).\nOUT OF SCOPE: the gradients (r46, done), the alpha (r51, done).\nDiscovered while: r51 (t06 interrupted-transfer darkness: the cause was the unpacked alpha).",
+   "tags": [
+    "godot"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r53",
+   "title": "three.js rings: a SHADER layer's effect (WAVE, FOG, SWELL) drawn on its band, not its plain image",
+   "detail": "WANTED: PlaxRings (engines/threejs/src/plax.js, r48) draws a SHADER layer's band through ringMaterial, which samples the image plain: the layer's WAVE ripple, FOG patches and SWELL waves (PlaxEffects, EFFECT_FRAGMENTS) do not move on the ring. Port them onto the band: the effect's along() coordinates in page units round the ring (angle x tile width), the phase from PlaxEffects.phase on the background's _effectTime, the page fog's haze already in. DONE WHEN: engines/threejs/tools/rings-lab.sh --shot on a page with a SHADER layer (rings round g03, f02's FOG layer) shows the patches moving between two stills, no console warning, stills attached; README's 'Not drawn on a ring yet' line dropped. OUT OF SCOPE: Godot r49 and jME r50; MIRROR (not ported flat yet, r44). Discovered while: r48, drawing the bands.",
+   "tags": [
+    "threejs"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r71",
+   "title": "Old refs parallax:r104 and r103 left in the #godot pack and two READMEs (now r8, r7)",
+   "detail": "WANTED: three places still point at the old mother-board refs, which atelier now refuses (\"r104 moved to board 'parallax-readers' as r8\"): engines/.atelier/packs.toml:110 (#godot pack, parallax:r104), engines/godot/README.md:14 (parallax:r104), engines/README.md:26 (parallax:r103). They are r8 and r7 on this board. Say so the way a reader of that file would follow it (the READMEs are public: keep them meaningful outside the board, or drop the ref).\nDONE WHEN: grep -n 'parallax:r10[34]' over engines/ finds nothing.\nOUT OF SCOPE: the #readers pack (fixed in r68), r8 and r7 themselves.\nDiscovered while: r68, correcting the #readers pack.",
+   "tags": [
+    "readers"
+   ],
+   "accepted": [
+    [
+     "godot"
+    ]
+   ]
+  },
+  {
+   "ref": "r50",
+   "title": "jME rings: a Node in engines/jme/src that draws a page round a 3D world from core's ParallaxRings, with a lab",
+   "detail": "WANTED (Simon on r35, 23 Oct, q1 option A: jME queued until he has seen three.js's lab, r48). Start only once r48's look question is answered; apply what he said there. Design: docs/page-as-3d-sky.md, jME section: Cylinder geometries in the Transparent bucket with a comparator ordering by radius, depth write off, the gradient in the Sky bucket. jME runs core as is, so it calls core's ParallaxRings directly (no port) and reads scroll/fades/tint from core's ParallaxPageReader. DONE WHEN: the r47 ring round passes through jME's runner (same JSON); a jME lab (ground, ridge, camera flight), offscreen-lint clean, renders attached and looked at; README section. OUT OF SCOPE: Godot. Discovered while: r35.",
+   "tags": [
+    "jme"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r51",
+   "title": "Godot reader: t06 interrupted transfer draws darker than libGDX at t6",
+   "detail": "WANTED: on engines/rounds/transfer t06-t6 (\"interrupted\": Hiver into Calm at 4 s, into OneNight at 5 s) Godot is darker than libGDX everywhere, not only where the gradient shows: signed mean (Godot - libGDX) -0.49/-0.45/-0.29 per channel over pixels the gradient does not reach, -0.65/-0.84/-0.53 where it does (bottom half worst, rows 400-720 ~1.1/255). r46 cut the gradients' channels to libGDX's truncated bytes, which takes another ~0.5 off and moved t06-t6 from 0.69 to 0.79 / 255 (every other transfer still improved, e.g. t04-t6 0.52 -> 0.19). So something in the interrupted fade (Hiver popping back to full opacity and fading again, or where the gradients restart from: SquareBackground.transfertInto sets topFrom from the current colour; Godot _fade_gradients in engines/godot/addons/jks_parallax/plax_background.gd ~line 558) is off in time or alpha.\nDONE WHEN: the cause is named and t06-t6 drops below the other transfer t6 stills (< 0.55) on engines/godot/tools/frame-check.sh engines/rounds/transfer, the whole default set still passing.\nOUT OF SCOPE: layers' tint and alpha byte packing (its own question).\nDiscovered while: r46 (Godot gradients truncated as libGDX packs them).",
+   "tags": [
+    "godot"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r48",
+   "title": "three.js rings: PlaxRings in engines/threejs/src/plax.js, ported from core's ParallaxRings, with a 3D lab, shown to Simon before Godot and jME start",
+   "detail": "WANTED (Simon on r35, 23 Oct, q1 option A: three.js now): a page as the sky of a 3D three.js world, drawn as rings (docs/page-as-3d-sky.md). Port r47's ParallaxRings line for line into plax.js, then draw it: deux-generaux lib/saga/sky.js is the working prototype (open cylinders, ShaderMaterial with fog melt over the bottom 22 %, renderOrder far first, depthWrite off, gradient sphere following the camera, tint, speedXAtRest drift by UV offset). Build it from PlaxBackground's state (scroll, transfertInto alphas, tintTo), not a second loader. API sketch in the doc (new PlaxRings(background, {centre, front, far, foot, lift, scale, fog}), update(seconds)). DONE WHEN: the r47 ring round's JSON from plax.js equals core's exactly (tools/ check, in CI's threejs-frames job); a lab under engines/threejs/tests/ (a ground, a ridge, a camera flight, sliders for front/far/foot/lift/scale/fog, Copy settings), registered with atelier lab add, run live on the GPU with no WebGL warnings, renders attached; README section; and Simon asked whether the look is right before Godot and jME (the sibling tickets) start. OUT OF SCOPE: Godot, jME; deux-generaux switching to it (its r493). Discovered while: r35.",
+   "tags": [
+    "threejs"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r68",
+   "title": "#readers pack: says three.js MIRROR, glint and detail levels are still queued (r44 is done)",
+   "detail": "WANTED: the #readers pack's three.js paragraph is stale: it says \"MIRROR, the glint and detail levels are a queued #threejs task (r44)\", and r44 is DONE. Say they are ported. File: the file packs = names for this board. It also lists Godot's zip \"from 2.5.0 on\" and parallax:r104 for the Asset Library, while this board's card is r8: check both.\nDONE WHEN: the pack matches AGENTS.md's engines/threejs row and the closed cards.\nOUT OF SCOPE: the other tags' packs, r65.\nDiscovered while: r65, reading the #readers pack handed with it.",
+   "tags": [
+    "readers"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r31",
+   "title": "jME draws no PARTICLES layer: load the page's .p effects and draw them through JmeBatch",
+   "detail": "WANTED: a PARTICLES layer (r179, parallax:r178) drawn in jMonkeyEngine. Today it draws nothing, for three reasons:\n1. engines/jme/src/jks/tools2d/parallax/jme/PlaxBackground.java:234 build() calls model.forceLoad(atlas), which has no effect resolver, so core's WholePage_Model.loadParticles (core/src/jks/tools2d/parallax/pages/WholePage_Model.java:385) logs \"draws nothing\". It needs forceLoad(atlas, resolver), with a FileHandleResolver over jME's AssetManager (the .p sits beside the atlas, as preload's does).\n2. With effects loaded, libGDX's ParticleEmitter.draw calls batch.setBlendFunction (normal, additive or premultiplied, from the .p), and JmeBatch.java:428 throws unsupported(). JmeBatch needs to honour at least SRC_ALPHA/ONE_MINUS_SRC_ALPHA and the additive and premultiplied pairs, as a Run with its own blend mode.\n3. Proving it by pixels needs the particles to be deterministic. Nothing seeds MathUtils.random today, in tools/parallax-lab-shots.sh's runner or in JmeParallaxShots. Either seed both, with the same random calls in the same order, or check the way engines/godot/tests/particles.gd does, by where the particles are.\nDONE WHEN: engines/rounds/particles (or core/test-data/particles) is in engines/jme/tools/frame-check.sh's ROUNDS and passes; a mutant that drops the particles (or reverses their offset) FAILs, and the round's diff from snow-less stills outweighs 2/255 (memory: pixel round must outweigh its effect); the jME 'unsupported' entry in tools/readers-health/h",
+   "tags": [
+    "jme"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r46",
+   "title": "Godot reader: gradients rounded where libGDX truncates (s08 dark gradient off by one)",
+   "detail": "WANTED: libGDX's ShapeRenderer packs the gradient colours with Color.toFloatBits, each channel (int)(255 * c), TRUNCATED. engines/godot/addons/jks_parallax/plax_background.gd _draw_gradient passes floats, which the GPU rounds: on engines/rounds/shaders s08 (gradient 0.05, 0.07, 0.12) libGDX draws (12, 17, 30), Godot (12, 18, 30), three.js was (13, 18, 31) until r39 cut its gradients (plax.js packed(), _drawGradients) and its s06-s10 went from 0.5-0.95 to 0.00. Godot's s06-s10 sit at 0.17-0.39 / 255 today (build/godot/shaders/report.txt).\nDONE WHEN: _draw_gradient cuts each channel to floor(255 c) / 255; engines/godot/tools/frame-check.sh passes on every default round, with the before/after worst stills of shaders and fog in the note.\nOUT OF SCOPE: the layers' tint and alpha packing (its own question).\nDiscovered while: r39 (three.js SHADER layers).",
+   "tags": [
+    "godot"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r44",
+   "title": "three.js reader: glint, MIRROR and detail levels (glint round, shaders s12-s18)",
+   "detail": "WANTED: the glint and MIRROR effects (plax_effects.gd) and detail levels (plax_detail.gd: setDetail, setLayerDetail, setLayerDefaultDetail; the runner reads detail, detailDefault, layerDetail as shots.gd _set_details). DONE WHEN: frame-check.sh engines/rounds/glint and every scene of engines/rounds/shaders pass; then threejs has no 'unsupported' entry left in health.py. Port from the Godot reader (engines/godot/addons/jks_parallax, a line-for-line copy of core) into engines/threejs/src/plax.js, keeping its names and order; add the kind to KINDS (plax.js readPage), the round(s) to engines/threejs/tools/frame-check.sh's default ROUNDS, any new round field to tests/shots.js, and drop the round's 'unsupported' entry for threejs in tools/readers-health/health.py. Mind the #threejs pack's colour rules (no colour management; alpha blended ONE, ONE_MINUS_SRC_ALPHA) for any new ShaderMaterial. OUT OF SCOPE: the other kinds (their own tasks), deux-generaux. Discovered while: r34 (the three.js reader, IMAGE rounds only).",
+   "tags": [
+    "threejs"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r67",
+   "title": "Release notes: release.yml attaches the three.js zip and never mentions it",
+   "detail": "WANTED: the release notes name the three.js reader. .github/workflows/release.yml's \"Package the downloads\" step writes release-notes.md with a paragraph for the library, the jME reader and Godot (line 136) and none for jks-parallax-threejs-$VERSION.zip, though it attaches that zip (line ~105). Add one paragraph in the same shape: unzip it, jks_parallax_threejs/plax.js, imports 'three', see the README's \"In three.js\". The header comment at the top of release.yml (lines 3-5) lists the downloads and omits it too.\nAlso in the same file set, for 2.5.0's README: README.md:445's \"(before 2.5.0 is out, as 2.5.0-SNAPSHOT ...)\" and \"(once listed, see RELEASING.md)\" are for the release step, NOT this ticket: leave them.\nDONE WHEN: running that step's heredoc in bash with VERSION set prints a three.js paragraph, the YAML still parses, CI's release job is unchanged otherwise.\nOUT OF SCOPE: cutting the release (r65, Simon's call); any change to what the zip holds (engines/threejs/tools/zip.sh, checked: plax.js, README.md, LICENSE, NOTICE).\nDiscovered while: r65, reading what a 2.5.0 release would publish. Do it before r65 is cut: the notes of a published release are what any game will read.",
+   "tags": [
+    "readers"
+   ],
+   "accepted": [
+    [
+     "threejs"
+    ]
+   ]
+  },
+  {
+   "ref": "r37",
+   "title": "r30: tools/r216-fog-loop/mutate.sh:24 mutation 2 replaces 'wavelength * _across(model)' in plax_effects.gd phase() (line 218) with '* 1', which wraps SWELL, MIRROR and glinting layers at one wavelength too, not just FOG as the old mutant did; the 32.92 diff may come from them. Done when: the mutant takes FOG alone off FOG_PERIOD (e.g. sed FOG out of _across's effect list in phase's path, or a FOG-only round) and the shaders round still prints caught. Out of scope: what the shaders round checks. Discovered while: grading r30 (r36).",
+   "detail": "Wanted: tools/r216-fog-loop/mutate.sh:24 mutation 2 replaces 'wavelength * _across(model)' in plax_effects.gd phase() (line 218) with '* 1', which wraps SWELL, MIRROR and glinting layers at one wavelength too, not just FOG as the old mutant did; the 32.92 diff may come from them. Done when: the mutant takes FOG alone off FOG_PERIOD (e.g. sed FOG out of _across's effect list in phase's path, or a FOG-only round) and the shaders round still prints caught. Out of scope: what the shaders round checks. Discovered while: grading r30 (r36).\n\nThe Commissar saw it in the result of r30 (r216 fog-loop mutate.sh: its second mutation no longer applies (exit 2)) while grading it 4: Right fix, small and honest: mutate.sh's mutation 2 now seds the line phase() really has, both mutants run and print caught on HEAD, file restored; but the new mutant wraps FOG, SWELL, MIRROR and every glinting layer at one wavelength, so it no longer proves FOG's own wrap is caught, which is what the card asked.\n\nRead `atelier show r30` and its renders first. Done when the flaw is gone from the result, shown the way r30 showed it.\nDiscovered while: grading r30 for Simon's review (r1841).",
+   "tags": [
+    "godot"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r43",
+   "title": "three.js reader: dolly, towers and planets (dolly, tower, planet rounds)",
+   "detail": "WANTED: the dolly zoom (PlaxEffects.dolly_zoom, _anchor_of), towers (plax_tower.gd, plax_panorama.gd) and planets (plax_planet.gd: strips bent round the centre, planetPlaceAt/AngleAt for hooks). DONE WHEN: frame-check.sh engines/rounds/dolly, /tower and /planet pass. Port from the Godot reader (engines/godot/addons/jks_parallax, a line-for-line copy of core) into engines/threejs/src/plax.js, keeping its names and order; add the kind to KINDS (plax.js readPage), the round(s) to engines/threejs/tools/frame-check.sh's default ROUNDS, any new round field to tests/shots.js, and drop the round's 'unsupported' entry for threejs in tools/readers-health/health.py. Mind the #threejs pack's colour rules (no colour management; alpha blended ONE, ONE_MINUS_SRC_ALPHA) for any new ShaderMaterial. OUT OF SCOPE: the other kinds (their own tasks), deux-generaux. Discovered while: r34 (the three.js reader, IMAGE rounds only).",
+   "tags": [
+    "threejs"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r47",
+   "title": "ParallaxRings in core: the numbers of a page drawn as rings round a 3D world (radius, elevations, repeat, draw order, fog per band), unit-tested, and a ring round that checks each reader's numbers as JSON",
+   "detail": "WANTED (Simon on r35, 23 Oct, option A of q3): one ParallaxRings in core (core/src/jks/tools2d/parallax/), no drawing, that every 3D reader ports line for line, as they port ParallaxDepth and fogOf. Design: docs/page-as-3d-sky.md (commit 4b846a1). Inputs: a page's layers and options {front radius, far (optional: compress into front..far), foot height, lift, scale, fog strength}. Outputs per band: radius = ParallaxDepth.distanceOf x front by default (q2 option A: library depth; with far given, r = front (smax/speed)^p, p = ln(far/front)/ln(smax/smin), which is deux-generaux lib/saga/sky.js's law), bottom/top elevation from decal_Y_Ratio and the layer's height (sky.js: 45 degrees for the page's height, PER = 45deg/VH), y and band height, texture repeat round(2 pi r / (h w/h)), draw order far first, fog per band from fogOf (by speed, not sky.js's per-index haze). A still layer (speed 0) has no finite radius: say what it gets (the gradient sphere, or the far radius). Gradients: all four colours and topHalfSize/bottomHalfSize mapped to elevation (sky.js drops bottomHalf_bottom and the sizes). DONE WHEN: ParallaxRings with JUnit tests (calm-day's numbers: with far=760, front=330 it gives sky.js's radii); a ring round under engines/rounds (a scene list whose expected output is core's JSON) and a tiny Java runner that writes core's JSON; features.json names the feature. OUT OF SCOPE: any drawing, any reader port (r35's other children). Discovered while: r35.",
+   "tags": [
+    "readers"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r30",
+   "title": "r216 fog-loop mutate.sh: its second mutation no longer applies (exit 2)",
+   "detail": "WRONG: tools/r216-fog-loop/mutate.sh:22-23 seds '(FOG_PERIOD if model.shaderEffect == \"FOG\" else 1)' to 1 in engines/godot/addons/jks_parallax/plax_effects.gd and greps \"var period := wavelength * 1\"; that line has changed since, so the script prints \"mutation 2 did not apply\" and exits 2 after the first mutant (seen 23 Oct on 0a3b3cd). The phase-wrap mutant (FOG wrapped at one wavelength) is no longer proved caught.\nDONE WHEN: mutate.sh applies both mutations to the current plax_effects.gd and prints \"caught\" for each (shaders round FAILs on each).\nOUT OF SCOPE: changing what the shaders round checks.\nDiscovered while: r26, using r216's mutate.sh to prove a mutant run no longer reaches build/godot/<round>.",
+   "tags": [
+    "godot"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r42",
+   "title": "three.js reader: FLOOR, LURKER and the animated patch (floor, lurker, animated rounds)",
+   "detail": "WANTED: FLOOR layers (plax_floor.gd: MODE7 and LINE_SCROLL rows, planted speeds), LURKER layers (plax_lurker.gd: sightings, reveal) and the animated patch of an IMAGE/SHADER layer (plax_anim.gd). DONE WHEN: frame-check.sh engines/rounds/floor, /lurker and /animated pass (lurker's pixelsOff included). Port from the Godot reader (engines/godot/addons/jks_parallax, a line-for-line copy of core) into engines/threejs/src/plax.js, keeping its names and order; add the kind to KINDS (plax.js readPage), the round(s) to engines/threejs/tools/frame-check.sh's default ROUNDS, any new round field to tests/shots.js, and drop the round's 'unsupported' entry for threejs in tools/readers-health/health.py. Mind the #threejs pack's colour rules (no colour management; alpha blended ONE, ONE_MINUS_SRC_ALPHA) for any new ShaderMaterial. OUT OF SCOPE: the other kinds (their own tasks), deux-generaux. Discovered while: r34 (the three.js reader, IMAGE rounds only).",
+   "tags": [
+    "threejs"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r35",
+   "title": "A page as the background of a 3D world (rings): design it once for the readers whose engine is 3D (three.js, Godot 3D, jME), asked of Simon first",
+   "detail": "WANTED: Crypto en visuel found how a 2D parallax page becomes the sky of a 3D scene, and Simon picked it over a flat backdrop glued to the camera (deux-generaux r339, lab https://javakhanstudio.github.io/Crypto_en_visuel/lab/parallax-sky/compare.html). The code is deux-generaux lib/saga/sky.js (~130 lines, three.js). How it works: (1) each layer is an open cylinder around the world, its radius from its speed on a log scale (fastest 330 units, slowest 760: r = R0 (smax/speed)^p), so the parallax in a camera flight comes from perspective, nothing to drive; (2) a band's bottom and top are the elevations the page gives the layer (decal_Y, height; 45 degrees for the page's height, lift and scale knobs to sit the page's foot on the 3D ridge), seen from the world's centre; the texture repeats round the circumference at its own aspect; (3) the bands draw far first by renderOrder (they share a centre, so depth sort cannot tell), no depth write; (4) the page's two gradients go on a sphere that follows the camera, under the horizon the fog colour; (5) each band's lowest part melts into the fog colour (shader), and a haze per depth; (6) the whole page multiplied by a tint (night to dawn); (7) speedXAtRest drifts each band by its UV offset. DO: a design note for the readers (what the page format would need, if anything: ",
+   "tags": [
+    "readers"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r41",
+   "title": "three.js reader: EMPTY layer hooks and PARTICLES layers (effects, particles rounds)",
+   "detail": "WANTED: setLayerHook (a game draws an EMPTY layer, called per tile with its rect in screen pixels, as plax_background.gd set_layer_hook and tests/shots.gd _set_hooks), and PARTICLES layers: decide how three.js draws a libGDX .p effect (jME draws the page's libGDX effects, r31; Godot instances a scene and its particles round checks where nodes are, not pixels) and ask Simon first if it means a dependency. DONE WHEN: frame-check.sh engines/rounds/effects passes, and the particles round is either compared or checked the Godot way. Port from the Godot reader (engines/godot/addons/jks_parallax, a line-for-line copy of core) into engines/threejs/src/plax.js, keeping its names and order; add the kind to KINDS (plax.js readPage), the round(s) to engines/threejs/tools/frame-check.sh's default ROUNDS, any new round field to tests/shots.js, and drop the round's 'unsupported' entry for threejs in tools/readers-health/health.py. Mind the #threejs pack's colour rules (no colour management; alpha blended ONE, ONE_MINUS_SRC_ALPHA) for any new ShaderMaterial. OUT OF SCOPE: the other kinds (their own tasks), deux-generaux. Discovered while: r34 (the three.js reader, IMAGE rounds only).",
+   "tags": [
+    "threejs"
+   ],
+   "accepted": []
+  },
+  {
+   "ref": "r34",
+   "title": "A three.js reader (engines/threejs): port the reader Crypto en visuel wrote (deux-generaux lib/plax.js) to the readers' standard",
+   "detail": "WANTED: the series Crypto en visuel (repo ~/Documents/GitHub/deux-generaux, public at https://javakhanstudio.github.io/Crypto_en_visuel/) draws Simon's parallax pages in three.js r170 with its own reader, lib/plax.js (108 lines: loadAtlas reads a libGDX .atlas in both layouts, loadPage reads .jplax and its atlas into layers { texture, width, height, speed, atRest, model.decal_Y_Ratio, i } and the two gradients, layerX(l, travel, seconds) the scroll, gradientTexture). It ports IMAGE layers only (decal, sizeRatio, flip, speed, speedXAtRest, padX, repeatOnX, gradients); SEQUENCE, SHADER (WAVE/FOG/SWELL/MIRROR/GLINT), PARTICLES, FLOOR, LURKER, EMPTY hooks, cross-fades, tints and detail levels are NOT ported. It was never checked against core's frames. DO: make it a reader of this repo per engines/README.md 'What a new reader must have' (its folder engines/threejs/, the rounds frame check against libGDX stills, README, CI job threejs-frames, release artifact, readers-health line, AGENTS.md duties), starting from deux-generaux lib/plax.js (copy it in; the page used there is assets/parallax/calm-day/, calm.webp a halved WebP of core/test-data/samples/transfer/calm.png). Port the missing layer kinds in the ",
+   "tags": [
+    "readers"
+   ],
+   "accepted": [
+    [
+     "threejs"
+    ],
+    [
+     "readers",
+     "threejs"
+    ]
+   ]
+  }
+ ],
+ "reviewed_at": "2026-12-31 03:50:54",
+ "reviewed_by": "default"
+}
